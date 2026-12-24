@@ -28,6 +28,19 @@ const signatures=['br.lume.foco','br.lume.lista']
  await p.goto('https://vm.invalid/index.html')
  await p.click('#start')
  await p.waitForFunction(()=>window.testImage)
+ await p.waitForFunction(()=>vm && vm.get_instruction_counter()>0)
+ await p.evaluate(()=>{window.initialVM=vm;window.changes=[];window.VmWindow={full:value=>changes.push(value)}})
+ await p.click('#expand')
+ for(const [width,height] of [[390,740],[800,360]]){
+  await p.setViewportSize({width,height})
+  await p.waitForFunction(()=>document.body.classList.contains('full') && document.getElementById('screen').clientWidth===innerWidth && document.getElementById('screen').clientHeight===innerHeight)
+  if(!await p.isVisible('#expand')||await p.isVisible('[data-key]'))throw Error('Unexpected controls')
+ }
+ await p.click('#expand')
+ if(!await p.evaluate(()=>vm===window.initialVM&&changes.join(',')==='true,false'&&!document.body.classList.contains('full')))throw Error('Session changed')
+ if(!await p.isVisible('[data-key]'))throw Error('Controls missing')
+ console.log('Fullscreen, rotation and return OK')
+ if(process.argv.includes('--fullscreen-only'))return
  const start=Date.now()
  while(Date.now()-start<420000){
  await p.waitForTimeout(12000)

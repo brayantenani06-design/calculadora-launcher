@@ -124,6 +124,11 @@ public class Main extends Activity {
   }
 
   public void onBackPressed() {
+    if (immersive && web != null) {
+      setVmFullscreen(false);
+      web.evaluateJavascript("displayMode(false)", null);
+      return;
+    }
     if (unlocked) {
       if (web != null) screen(folder, picking);
       else if (picking || !folder.isEmpty() || !query.isEmpty()) home("");
@@ -135,7 +140,42 @@ public class Main extends Activity {
   boolean pinMode;
   WebView web;
 
+  boolean immersive;
+
+  void setVmFullscreen(boolean enabled) {
+    if (immersive == enabled) return;
+    immersive = enabled;
+    for (int i = 0; i < root.getChildCount(); i++) {
+      View child = root.getChildAt(i);
+      if (child != web) child.setVisibility(enabled ? View.GONE : View.VISIBLE);
+    }
+    if (Build.VERSION.SDK_INT >= 30) {
+      WindowInsetsController controller = getWindow().getInsetsController();
+      if (controller != null) {
+        if (enabled) {
+          controller.setSystemBarsBehavior(
+              WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+          controller.hide(WindowInsets.Type.systemBars());
+        } else {
+          controller.show(WindowInsets.Type.systemBars());
+          controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_DEFAULT);
+        }
+      }
+    } else {
+      getWindow()
+          .getDecorView()
+          .setSystemUiVisibility(
+              enabled
+                  ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                  : View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+    root.requestApplyInsets();
+  }
+
   void closeWeb() {
+    setVmFullscreen(false);
     if (web != null) {
       root.removeView(web);
       web.stopLoading();
@@ -556,6 +596,20 @@ public class Main extends Activity {
       cfg.setJavaScriptEnabled(true);
       cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
       w.setBackgroundColor(bg);
+      if (id.equals("vm")) {
+        w.setKeepScreenOn(true);
+        w.addJavascriptInterface(
+            new Object() {
+              @JavascriptInterface
+              public void full(boolean enabled) {
+                runOnUiThread(
+                    () -> {
+                      if (web == w && unlocked) setVmFullscreen(enabled);
+                    });
+              }
+            },
+            "VmWindow");
+      }
       String host = id + ".invalid";
       w.setWebViewClient(
           new WebViewClient() {
@@ -623,6 +677,7 @@ public class Main extends Activity {
 
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
               if (web == view) {
+                setVmFullscreen(false);
                 root.removeView(view);
                 web = null;
                 view.destroy();

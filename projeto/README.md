@@ -1,4 +1,4 @@
-# Calculadora 4 BETA 3 para Android
+# Calculadora 4 BETA 4 para Android
 
 [Baixar o APK de teste](https://github.com/brayantenani06-design/calculadora-launcher/raw/refs/heads/main/downloads/Calculadora.apk) · Android 9 ou superior e Android System WebView atualizado.
 
@@ -36,7 +36,7 @@ Para respostas em conversa, abra **Configurar IA**, informe uma chave pessoal da
 - A loja instala os miniapps locais Pares, Constelação, Pulso e Notas. Segure um miniapp para movê-lo ou removê-lo. Eles funcionam offline.
 - Em **Android x86**, selecione **Foco** (temporizador), **Lista** (tarefas) ou ambos. Toque em **Instalar e iniciar**. O kit de APKs é baixado do GitHub, comparado com os dados incluídos e montado no disco virtual. Se o download do kit falhar, há cópia local.
 - O v86 executa Android x86 4.4 no próprio dispositivo. O disco do sistema vem de i.copy.sh em blocos conferidos por SHA-256 e armazenados em cache. O primeiro uso pode consumir até 236 MiB de rede, mais o kit. Reserve bastante memória livre. A VM usa 512 MiB de RAM emulada, um disco de dados de 160 MiB em memória e recursos adicionais do WebView.
-- Aguarde alguns minutos sem fechar o app. Após a inicialização, dispense as boas-vindas com **Enter** ou clique em **OK**. Abra a gaveta de apps. Arraste para mover o mouse e toque para clicar. Sair, bloquear ou girar o aparelho pode encerrar a sessão e descartar os dados da VM.
+- Aguarde alguns minutos sem fechar o app. Após a inicialização, dispense as boas-vindas com **Enter** ou clique em **OK**. Abra a gaveta de apps. Arraste para mover o mouse e toque para clicar. Toque em **Tela cheia** abaixo da imagem para ampliar o Android 4.4. Gire o celular na horizontal para aproveitar melhor o espaço. Toque em **Sair da tela cheia** ou use Voltar uma vez para restaurar os controles sem fechar o emulador. Sair do app ou bloquear encerra a sessão e descarta os dados da VM.
 - Este Android antigo funciona em modo experimental e pode fechar por falta de memória. O sistema convidado fica sem rede. Não há Google Play Store, Chrome moderno, importação de APKs externos ou garantia de compatibilidade com jogos. Não insira contas ou dados pessoais.
 
 ## Código e testes

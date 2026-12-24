@@ -1,10 +1,29 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<style>.app{display:block;cursor:pointer;border:1px solid #ffffff30;padding:12px;border-radius:14px;margin:6px;text-align:left;background:#ffffff0c}body{background:#101b30;color:white;font:15px system-ui;text-align:center;margin:10px}button{background:#abece9;color:#132441;padding:12px;border:0;border-radius:18px;margin:3px}#screen{overflow:hidden;background:black;margin:auto;touch-action:none}#screen div{white-space:pre;font:14px/16px monospace;text-align:left}canvas{width:100%!important;height:auto!important;display:none}p{line-height:1.5;color:#cedfed}</style>
+<style>.app{display:block;cursor:pointer;border:1px solid #ffffff30;padding:12px;border-radius:14px;margin:6px;text-align:left;background:#ffffff0c}body{background:#101b30;color:white;font:15px system-ui;text-align:center;margin:10px}button{background:#abece9;color:#132441;padding:12px;border:0;border-radius:18px;margin:3px}#screen{overflow:hidden;background:black;margin:auto;touch-action:none}#screen div{white-space:pre;font:14px/16px monospace;text-align:left}canvas{width:100%!important;height:auto!important;display:none}p{line-height:1.5;color:#cedfed}
+#expand{display:block;margin:8px auto;font-weight:600}
+body.full{margin:0;background:#000;overflow:hidden}
+.full #info,.full #keys p,.full #keys button[data-key]{display:none}
+.full #screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.full #screen canvas{width:100vw!important;height:100vh!important;object-fit:contain}
+.full #screen>div{position:absolute;top:0;left:0}
+.full #expand{position:fixed;top:8px;right:10px;z-index:5;margin:0;padding:10px 13px;color:#fff;background:#0a1024b8;backdrop-filter:blur(10px);border:1px solid #ffffff50;font-size:13px}
+</style>
 <section id=intro><h2>Android x86 • Laboratório</h2><p>Emulação local experimental via v86. Android 4.4 antigo, sem Play Store, sem internet no sistema convidado e sem garantia de inicialização. Não use dados pessoais.</p><p>O disco é lido de i.copy.sh sob demanda (até 236 MiB). Requer memória livre e WebView atualizado. Pode levar vários minutos. Ao sair, a sessão termina. As tarefas e o cronômetro são temporários.</p><p>Kit de aplicativos • APKs para Android 4.4</p><label class=app><input type=checkbox checked id=foco>　Foco · Temporizador</label><label class=app><input type=checkbox checked id=lista>　Lista · Tarefas</label><p>Download pelo GitHub com cópia offline.</p><button id=start>Instalar e iniciar</button></section>
-<p id=info></p><div id=screen><div></div><canvas></canvas></div><section id=keys hidden><button data-key=1>Esc</button><button data-key=75>←</button><button data-key=77>→</button><button data-key=72>↑</button><button data-key=80>↓</button><button data-key=28>Enter</button><p>Aguarde a inicialização. Abra a gaveta de aplicativos no Android. Deslize sobre a tela para mover o cursor. Toque para clicar. Use as setas e Enter para navegar.</p></section>
+<p id=info></p><div id=screen><div></div><canvas></canvas></div><section id=keys hidden><button id=expand aria-pressed=false>⛶ Tela cheia</button><button data-key=1>Esc</button><button data-key=75>←</button><button data-key=77>→</button><button data-key=72>↑</button><button data-key=80>↓</button><button data-key=28>Enter</button><p>Aguarde a inicialização. Abra a gaveta de aplicativos no Android. Deslize sobre a tela para mover o cursor. Toque para clicar. Use as setas e Enter para navegar.</p></section>
 <script src="libv86.js"></script><script>
 const el=id=>document.getElementById(id), stage=el('screen')
 let vm
+function displayMode(full){
+ document.body.classList.toggle('full',full)
+ el('expand').textContent=full?'⤡ Sair da tela cheia':'⛶ Tela cheia'
+ el('expand').setAttribute('aria-pressed',String(full))
+ if(!full)stage.scrollIntoView({block:'center'})
+}
+el('expand').onclick=()=>{
+ const full=!document.body.classList.contains('full')
+ displayMode(full)
+ if(window.VmWindow)window.VmWindow.full(full)
+}
 el('start').onclick=async()=>{
  const foco=el('foco').checked,lista=el('lista').checked
  if(!foco&&!lista){el('info').textContent='Escolha pelo menos um aplicativo.';return}
@@ -17,7 +36,7 @@ el('start').onclick=async()=>{
  const started=Date.now()
  setInterval(()=>{if(!failed){const elapsed=Math.floor((Date.now()-started)/1000);el('info').textContent='Android 4.4  •  '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')}},1000)
  let failed=false
- vm.add_listener('download-error',()=>{failed=true;el('info').textContent='Falha ao carregar o disco. Verifique a conexão.'})
+ vm.add_listener('download-error',()=>{failed=true;if(document.body.classList.contains('full'))el('expand').click();el('info').textContent='Falha ao carregar o disco. Verifique a conexão.'})
  for(let k of document.querySelectorAll('[data-key]')) k.onclick=()=>{let n=+k.dataset.key;vm.keyboard_send_scancodes([n,n|128])}
  let x,y,moved
  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;moved=false}
