@@ -6,7 +6,7 @@ D=$(mktemp -d)
 mkdir "$D/classes"
 java -jar "${ECJ:-/tmp/ecj.jar}" -nowarn -1.8 -bootclasspath "$J:$B/core-lambda-stubs.jar" -d "$D/classes" *.java
 "$B/d8" --min-api 28 --lib "$J" --output "$D" "$D"/classes/br/lume/calc/*.class
-"$B/aapt" package -f -M AndroidManifest.xml -S res -I "$J" -F "$D/app.apk"
+"$B/aapt" package -f -M AndroidManifest.xml -S res -A catalogo -I "$J" -F "$D/app.apk"
 (cd "$D"; zip -q app.apk classes.dex)
 "$B/zipalign" -f 4 "$D/app.apk" "$D/aligned.apk"
 K=${KEYSTORE:-/tmp/lume.jks}

@@ -9,8 +9,11 @@ import android.graphics.drawable.*;
 import android.os.*;
 import android.text.*;
 import android.view.*;
+import android.webkit.*;
 import android.widget.*;
+import java.io.*;
 import java.math.*;
+import java.net.URL;
 import java.security.*;
 import java.util.*;
 import javax.crypto.*;
@@ -18,9 +21,9 @@ import javax.crypto.spec.*;
 
 public class Main extends Activity {
   final int bg = 0xff101619,
-      panel = 0xff222b30,
-      mint = 0xff99f4c5,
-      dim = 0xffadbec3,
+      panel = 0x42afddff,
+      mint = 0xffa4edff,
+      dim = 0xffd1dfef,
       white = 0xfff4faf9;
   SharedPreferences p;
   LinearLayout root;
@@ -28,8 +31,6 @@ public class Main extends Activity {
   String entry = "", first = "", op = "", folder = "", query = "";
   boolean unlocked, done, setup, picking, busy;
   BigDecimal left;
-  LauncherApps launcher;
-  Map<String, LauncherActivityInfo> apps = new LinkedHashMap<>();
   Set<String> folders;
   GridLayout grid;
   Dialog dialog;
@@ -86,9 +87,38 @@ public class Main extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
     getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     p = getSharedPreferences("local", 0);
-    launcher = getSystemService(LauncherApps.class);
+
     root = box(true);
-    root.setBackgroundColor(bg);
+    root.setBackground(
+        new Drawable() {
+          public void draw(Canvas c) {
+            float w = getBounds().width(), h = getBounds().height();
+            if (w * h == 0) return;
+            Paint q = new Paint(1);
+            q.setShader(
+                new LinearGradient(0, 0, w, h, 0xff143452, 0xff090d23, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, q);
+            for (float[] a : new float[][] {{.12f, .32f, .84f}, {1, .72f, .88f}, {.8f, 0, .58f}}) {
+              q.setShader(
+                  new RadialGradient(
+                      w * a[0],
+                      h * a[1],
+                      w * a[2],
+                      a[0] == 1 ? 0x996449ce : a[1] == 0 ? 0x995086ef : 0x9924b2bf,
+                      0,
+                      Shader.TileMode.CLAMP));
+              c.drawRect(0, 0, w, h, q);
+            }
+          }
+
+          public int getOpacity() {
+            return PixelFormat.OPAQUE;
+          }
+
+          public void setAlpha(int a) {}
+
+          public void setColorFilter(ColorFilter f) {}
+        });
     setContentView(root);
     root.setOnApplyWindowInsetsListener(
         (v, i) -> {
@@ -109,46 +139,119 @@ public class Main extends Activity {
 
   public void onBackPressed() {
     if (unlocked) {
-      if (picking || !folder.isEmpty() || !query.isEmpty()) home("");
+      if (web != null) screen(folder, picking);
+      else if (picking || !folder.isEmpty() || !query.isEmpty()) home("");
       else calc();
-    } else super.onBackPressed();
+    } else if (pinMode && !setup) calc();
+    else super.onBackPressed();
+  }
+
+  boolean pinMode;
+  WebView web;
+
+  void closeWeb() {
+    if (web != null) {
+      root.removeView(web);
+      web.stopLoading();
+      web.destroy();
+      web = null;
+    }
   }
 
   void calc() {
+    keyboard(!p.contains("hash"));
+  }
+
+  void keyboard(boolean secret) {
     unlocked = false;
+    closeWeb();
     if (dialog != null) dialog.dismiss();
-    apps.clear();
     setup = !p.contains("hash");
+    pinMode = secret;
     first = "";
     reset();
     root.removeAllViews();
-    title = label(setup ? "Crie seu PIN" : "Calculadora", 20, mint);
-    title.setGravity(19);
-    root.addView(title, -1, dp(44));
-    hint = label(setup ? "Escolha 4 a 8 números e toque em =" : "", 16, dim);
-    hint.setGravity(21);
-    root.addView(hint, -1, dp(44));
-    display = label("0", 64, white);
-    display.setGravity(21);
+    title = label(setup ? "Crie seu PIN" : secret ? "Digite seu PIN" : "Calculadora", 20, white);
+    root.addView(title, -1, dp(38));
+    hint =
+        label(
+            setup ? "Use 4 a 8 números e toque em =" : secret ? "Toque em = para entrar" : "",
+            15,
+            dim);
+    root.addView(hint, -1, dp(34));
+    display = label(secret ? dots() : "0", secret ? 24 : 64, white);
     display.setSingleLine();
-    display.setAutoSizeTextTypeUniformWithConfiguration(14, 64, 2, 2);
-    root.addView(display, new LinearLayout.LayoutParams(-1, 0, 1.45f));
-    for (String line : new String[] {"AC ± % ÷", "7 8 9 ×", "4 5 6 −", "1 2 3 +", "0 , ⌫ ="}) {
+    if (!secret) {
+      display.setGravity(21);
+      display.setAutoSizeTextTypeUniformWithConfiguration(14, 64, 2, 2);
+    }
+    root.addView(display, new LinearLayout.LayoutParams(-1, 0, 1.2f));
+    String[] letters = {"", "", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"};
+    for (String line :
+        secret
+            ? new String[] {"1 2 3", "4 5 6", "7 8 9", "⌫ 0 ="}
+            : new String[] {"AC ± % ÷", "1 2 3 ×", "4 5 6 −", "7 8 9 +", ", 0 ⌫ ="}) {
       LinearLayout row = box(false);
       root.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
-      for (String k : line.split(" ")) {
-        boolean eq = k.equals("="), special = "÷×−+".contains(k);
-        TextView t =
-            button(
-                k,
-                k.equals("AC") ? 21 : 28,
-                eq ? mint : special ? 0xff22453f : panel,
-                eq ? bg : special || line.startsWith("AC") ? mint : white,
-                () -> press(k));
-        if (setup && !k.matches("[0-9]|AC|⌫|=")) t.setAlpha(.28f);
-        cell(row, t, -1);
+      for (String key : line.split(" ")) {
+        boolean num = key.matches("[0-9]"), eq = key.equals("=");
+        FrameLayout wrap = new FrameLayout(this);
+        LinearLayout disk = box(true);
+        GradientDrawable glass =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                eq
+                    ? new int[] {0xffe1ffff, 0xff81e2ef, 0xffb3a6ff}
+                    : num
+                        ? new int[] {0x55ffffff, 0x0cffffff, 0x28c4efff}
+                        : new int[] {0x778decff, 0x274ea5d5, 0x479c98fd});
+        glass.setShape(GradientDrawable.OVAL);
+        glass.setStroke(dp(1), 0xaff0ffff);
+        disk.setBackground(
+            new RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x80ffffff), glass, null));
+        TextView n = label(key, 30, eq ? bg : white);
+        n.setTypeface(Typeface.create("sans-serif-light", 0));
+        n.setIncludeFontPadding(false);
+        disk.addView(n);
+        String sub = num ? letters[Integer.parseInt(key)] : "";
+        if (!sub.isEmpty()) {
+          TextView t = label(sub, 9, white);
+          t.setLetterSpacing(.16f);
+          t.setIncludeFontPadding(false);
+          disk.addView(t);
+        }
+        disk.setContentDescription(key);
+        disk.setOnClickListener(v -> press(key));
+        wrap.addView(disk, new FrameLayout.LayoutParams(1, 1, 17));
+        wrap.addOnLayoutChangeListener(
+            (v, l, t, r, b, ol, ot, or, ob) -> {
+              int s = Math.min(dp(secret ? 94 : 84), Math.min(r - l, b - t) - dp(7));
+              if (s < 1) return;
+              n.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, s * .41f);
+              if (disk.getLayoutParams().width != s)
+                disk.post(() -> disk.setLayoutParams(new FrameLayout.LayoutParams(s, s, 17)));
+            });
+        row.addView(wrap, new LinearLayout.LayoutParams(0, -1, 1));
       }
     }
+    root.addView(
+        button(
+            setup ? "Limpar" : secret ? "Voltar à calculadora" : "Entrar com PIN",
+            15,
+            0,
+            white,
+            () -> {
+              if (!busy) keyboard(setup || !secret);
+            }),
+        -1,
+        dp(48));
+  }
+
+  String dots() {
+    String s = "";
+    for (int i = 0; i < 8; i++) s += (i < entry.length() ? "●" : "○") + " ";
+    return s.trim();
   }
 
   void reset() {
@@ -166,7 +269,7 @@ public class Main extends Activity {
     try {
       if (k.equals("AC")) {
         reset();
-        if (!setup) hint.setText("");
+        if (!pinMode) hint.setText("");
       } else if (k.equals("⌫")) {
         if (!entry.isEmpty()) entry = entry.substring(0, entry.length() - 1);
         done = false;
@@ -176,11 +279,15 @@ public class Main extends Activity {
           reset();
           hint.setText("");
         }
-        if (entry.length() < (setup ? 8 : 16)) entry += k;
-      } else if (setup) {
+        if (entry.length() < (pinMode ? 8 : 16)) entry += k;
+      } else if (pinMode) {
         if (!k.equals("=")) return;
         if (entry.length() < 4) {
           toast("Use de 4 a 8 números");
+          return;
+        }
+        if (!setup) {
+          verify(false);
           return;
         }
         if (first.isEmpty()) {
@@ -245,10 +352,7 @@ public class Main extends Activity {
           hint.setText(fmt(n).replace('.', ',') + " " + k);
         }
       }
-      display.setText(
-          entry.isEmpty()
-              ? "0"
-              : setup ? "••••••••".substring(0, entry.length()) : entry.replace('.', ','));
+      display.setText(pinMode ? dots() : entry.isEmpty() ? "0" : entry.replace('.', ','));
     } catch (Exception e) {
       reset();
       hint.setText("");
@@ -295,14 +399,18 @@ public class Main extends Activity {
                         first = "";
                         unlocked = true;
                         home("");
-                        if (create) toast("Para voltar, digite o PIN na calculadora e toque em =");
+                        if (create) toast("Para voltar, toque em Entrar com PIN");
                       } else {
                         int f = p.getInt("fails", 0) + 1;
                         p.edit()
                             .putInt("fails", f)
                             .putLong("until", f % 5 == 0 ? System.currentTimeMillis() + 30000 : 0)
                             .apply();
-                        display.setText(pin);
+                        if (pinMode) {
+                          entry = "";
+                          display.setText(dots());
+                          hint.setText("PIN incorreto. Tente novamente.");
+                        } else display.setText(pin);
                         done = true;
                       }
                     });
@@ -323,31 +431,16 @@ public class Main extends Activity {
   }
 
   void screen(String name, boolean pick) {
+    closeWeb();
     folder = name;
     picking = pick;
     query = "";
     root.removeAllViews();
-    apps.clear();
     folders = new TreeSet<>(p.getStringSet("folders", Collections.emptySet()));
-    List<LauncherActivityInfo> list = new ArrayList<>();
-    for (UserHandle u : launcher.getProfiles())
-      try {
-        list.addAll(launcher.getActivityList(null, u));
-      } catch (SecurityException ignored) {
-      }
-    Collections.sort(
-        list, (a, b) -> a.getLabel().toString().compareToIgnoreCase(b.getLabel().toString()));
-    for (LauncherActivityInfo a : list)
-      if (!a.getComponentName().getPackageName().equals(getPackageName()))
-        apps.put(
-            getSystemService(UserManager.class).getSerialNumberForUser(a.getUser())
-                + "/"
-                + a.getComponentName().flattenToString(),
-            a);
     LinearLayout top = box(false);
     root.addView(top, -1, dp(58));
     boolean main = name.isEmpty() && !pick;
-    TextView h = label(pick ? "Adicionar apps" : main ? "Meu espaço" : name, 23, white);
+    TextView h = label(pick ? "Loja interna" : main ? "Meu espaço" : name, 23, white);
     h.setGravity(19);
     h.setSingleLine();
     top.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
@@ -374,7 +467,7 @@ public class Main extends Activity {
     LinearLayout bar = box(false);
     root.addView(bar, -1, dp(60));
     if (!pick) {
-      cell(bar, button("+ Apps", 15, mint, bg, () -> screen(name, true)), -1);
+      cell(bar, button("Loja", 15, mint, bg, () -> screen(name, true)), -1);
       cell(
           bar,
           button(
@@ -387,19 +480,14 @@ public class Main extends Activity {
                 else deleteFolder();
               }),
           -1);
-      if (main) cell(bar, button("Perfis", 15, panel, mint, this::profiles), -1);
-    } else cell(bar, label("Toque para adicionar ou remover", 14, dim), -1);
+    } else cell(bar, label("Miniapps offline • Sem suporte a APKs", 14, dim), -1);
     ScrollView scroll = new ScrollView(this);
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     grid = new GridLayout(this);
-    grid.setColumnCount(4);
+    grid.setColumnCount(2);
     scroll.addView(grid, -1, -2);
     if (main) {
       root.addView(label("Segure um app para mover ou remover", 13, dim), -1, dp(32));
-      LinearLayout dock = box(false);
-      root.addView(dock, -1, dp(64));
-      cell(dock, button("Chrome", 16, panel, mint, () -> open("com.android.chrome")), -1);
-      cell(dock, button("Play Store", 16, panel, mint, () -> open("com.android.vending")), -1);
     }
     search.addTextChangedListener(
         new TextWatcher() {
@@ -435,69 +523,195 @@ public class Main extends Activity {
           t.setMaxLines(3);
           tile(t, 1);
         }
-    for (String id : apps.keySet()) {
-      LauncherActivityInfo a = apps.get(id);
-      String name = a.getLabel().toString();
-      String loc = p.getString(id, null);
+    for (int i = 0; i < ids.length; i++) {
+      String id = ids[i], name = names[i], loc = p.getString("mini/" + id, "");
+      boolean installed = getFileStreamPath(id).isFile();
       if (!name.toLowerCase().contains(query)
           || (!picking
-              && (loc == null || (!folder.equals(loc) && !(folder.isEmpty() && !query.isEmpty())))))
+              && (!installed || (!loc.equals(folder) && !(folder.isEmpty() && !query.isEmpty())))))
         continue;
-      boolean selected = picking && folder.equals(loc);
-      LinearLayout item = box(true);
-      item.setBackground(shape(selected ? 0xff21453a : bg, 18));
-      ImageView icon = new ImageView(this);
-      icon.setImageDrawable(a.getBadgedIcon(0));
-      item.addView(icon, dp(46), dp(46));
-      TextView caption = label((selected ? "✓ " : "") + name, 13, white);
-      caption.setMaxLines(2);
-      caption.setEllipsize(TextUtils.TruncateAt.END);
-      item.addView(caption, -1, dp(42));
-      item.setOnClickListener(
+      LinearLayout card = box(true);
+      card.setBackground(shape(panel, 22));
+      card.addView(label(symbols[i], 24, mint));
+      card.addView(label(name, 17, white));
+      card.addView(
+          label(
+              loading.contains(id) ? "Instalando…" : installed ? "Abrir" : "↓  Instalar",
+              14,
+              mint));
+      card.setOnClickListener(
           v -> {
-            if (picking) {
-              move(id, selected ? null : folder);
-              render();
-            } else
-              try {
-                launcher.startMainActivity(a.getComponentName(), a.getUser(), null, null);
-                calc();
-              } catch (Exception e) {
-                toast("Ative o perfil ou verifique se o app está disponível");
-              }
+            if (loading.contains(id)) return;
+            if (installed) launch(id, name);
+            else install(id, folder);
           });
-      if (!picking)
-        item.setOnLongClickListener(
+      if (installed)
+        card.setOnLongClickListener(
             v -> {
-              ArrayList<String> opts = new ArrayList<>();
-              opts.add("Remover atalho");
-              opts.add("Tela inicial");
-              opts.addAll(folders);
+              ArrayList<String> choices = new ArrayList<>();
+              choices.add("Desinstalar");
+              choices.add("Tela inicial");
+              choices.addAll(folders);
               dialog =
                   new AlertDialog.Builder(this)
                       .setTitle(name)
                       .setItems(
-                          opts.toArray(new String[0]),
-                          (d, i) -> {
-                            move(id, i == 0 ? null : i == 1 ? "" : opts.get(i));
-                            render();
+                          choices.toArray(new String[0]),
+                          (d, n) -> {
+                            if (n == 0) {
+                              dialog =
+                                  new AlertDialog.Builder(this)
+                                      .setMessage("Desinstalar " + name + " e apagar seus dados?")
+                                      .setNegativeButton("Cancelar", null)
+                                      .setPositiveButton(
+                                          "Desinstalar",
+                                          (z, k) -> {
+                                            if (deleteFile(id)) {
+                                              WebStorage.getInstance().deleteOrigin(origin(id));
+                                              p.edit()
+                                                  .putString(
+                                                      "instance_" + id,
+                                                      UUID.randomUUID().toString())
+                                                  .apply();
+                                              move("mini/" + id, null);
+                                              render();
+                                            } else toast("Erro ao remover");
+                                          })
+                                      .show();
+                            } else {
+                              move("mini/" + id, n == 1 ? "" : choices.get(n));
+                              render();
+                            }
                           })
                       .show();
               return true;
             });
-      tile(item, 1);
+      tile(card, 1);
     }
-    if (grid.getChildCount() > 0) {
-      while (grid.getChildCount() % 4 != 0) tile(new View(this), 1);
-    } else
-      tile(
-          label(
-              query.isEmpty() && !picking
-                  ? "Toque em + Apps para escolher\nseus primeiros atalhos."
-                  : "Nenhum app encontrado",
-              16,
-              dim),
-          4);
+    if (grid.getChildCount() == 0) {
+      if (query.isEmpty() && !picking)
+        tile(
+            button(
+                "Abra a Loja para instalar jogos\n e ferramentas neste espaço",
+                16,
+                panel,
+                mint,
+                () -> screen(folder, true)),
+            2);
+      else tile(label("Nenhum resultado", 16, dim), 2);
+    } else if (grid.getChildCount() % 2 != 0) tile(new View(this), 1);
+  }
+
+  final String[] ids = {"pares", "luz", "pulso", "notas"},
+      names = {"Pares", "Constelação", "Pulso", "Notas"},
+      symbols = {"🍒", "✦", "◎", "✎"};
+  Set<String> loading = new HashSet<>();
+
+  byte[] read(InputStream stream) throws IOException {
+    try (InputStream input = stream;
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+      byte[] chunk = new byte[4096];
+      int n;
+      while ((n = input.read(chunk)) != -1) {
+        if (buffer.size() + n > 262144) throw new IOException();
+        buffer.write(chunk, 0, n);
+      }
+      return buffer.toByteArray();
+    }
+  }
+
+  byte[] bundled(String id) throws IOException {
+    return read(getAssets().open(id + ".html"));
+  }
+
+  void install(String id, String dest) {
+    loading.add(id);
+    render();
+    new Thread(
+            () -> {
+              String result;
+              try {
+                byte[] trusted = bundled(id), data = trusted;
+                result = "Instalado com a cópia offline";
+                try {
+                  java.net.URLConnection conn =
+                      new URL(
+                              "https://raw.githubusercontent.com/brayantenani06-design/calculadora-launcher/main/projeto/catalogo/"
+                                  + id
+                                  + ".html")
+                          .openConnection();
+                  conn.setConnectTimeout(3500);
+                  conn.setReadTimeout(4500);
+                  byte[] download = read(conn.getInputStream());
+                  if (Arrays.equals(download, trusted)) {
+                    data = download;
+                    result = "Download concluído • Instalado";
+                  }
+                } catch (IOException ignored) {
+                }
+                File temp = File.createTempFile("install", ".tmp", getFilesDir());
+                try (FileOutputStream out = new FileOutputStream(temp)) {
+                  out.write(data);
+                }
+                if (!temp.renameTo(getFileStreamPath(id))) throw new IOException();
+              } catch (Exception ex) {
+                result = "Falha na instalação";
+              }
+              String msg = result;
+              runOnUiThread(
+                  () -> {
+                    loading.remove(id);
+                    if (getFileStreamPath(id).exists())
+                      move(
+                          "mini/" + id,
+                          p.getStringSet("folders", Collections.emptySet()).contains(dest)
+                              ? dest
+                              : "");
+                    if (unlocked && web == null) {
+                      render();
+                      toast(msg);
+                    }
+                  });
+            })
+        .start();
+  }
+
+  String origin(String id) {
+    return "https://" + id + p.getString("instance_" + id, "") + ".invalid";
+  }
+
+  void launch(String id, String name) {
+    try {
+      byte[] data = read(openFileInput(id));
+      if (!Arrays.equals(data, bundled(id))) throw new IOException();
+      WebView w = new WebView(this);
+      web = w;
+      root.removeAllViews();
+      LinearLayout bar = box(false);
+      cell(bar, button("‹ Voltar", 15, panel, mint, () -> screen(folder, picking)), 44);
+      cell(bar, label(name, 14, white), 44);
+      cell(bar, button("Bloquear", 14, panel, mint, this::calc), 44);
+      root.addView(bar, -1, dp(56));
+      root.addView(w, new LinearLayout.LayoutParams(-1, 0, 1));
+      w.setBackgroundColor(bg);
+      WebSettings cfg = w.getSettings();
+      cfg.setAllowFileAccess(false);
+      cfg.setAllowContentAccess(false);
+      cfg.setBlockNetworkLoads(true);
+      cfg.setDomStorageEnabled(true);
+      cfg.setJavaScriptEnabled(true);
+      w.setWebViewClient(
+          new WebViewClient() {
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
+              return true;
+            }
+          });
+      w.loadDataWithBaseURL(
+          origin(id) + "/", new String(data, "UTF-8"), "text/html", "UTF-8", null);
+    } catch (Exception ex) {
+      home("");
+      toast("Verifique o Android System WebView ou reinstale o miniapp");
+    }
   }
 
   void move(String id, String dest) {
@@ -544,70 +758,5 @@ public class Main extends Activity {
                   home("");
                 })
             .show();
-  }
-
-  void open(String pkg) {
-    String url = pkg.endsWith("chrome") ? "details?id=com.android.chrome" : "search?q=apps&c=apps";
-    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-    if (i == null)
-      i =
-          new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://" + url))
-              .setPackage("com.android.vending");
-    try {
-      startActivity(i);
-      calc();
-    } catch (Exception e) {
-      try {
-        startActivity(
-            new Intent(
-                Intent.ACTION_VIEW,
-                android.net.Uri.parse("https://play.google.com/store/apps/" + url)));
-        calc();
-      } catch (Exception ex) {
-        toast("Instale a Play Store ou um navegador neste perfil");
-      }
-    }
-  }
-
-  void profiles() {
-    DevicePolicyManager d = getSystemService(DevicePolicyManager.class);
-    String action = DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE;
-    AlertDialog.Builder b =
-        new AlertDialog.Builder(this)
-            .setTitle("Instalações separadas")
-            .setNegativeButton("Fechar", null);
-    if (getSystemService(UserManager.class).isManagedProfile())
-      b.setMessage(
-          "Você está no perfil de trabalho. Use a Play Store daqui para instalar apps com dados"
-              + " separados. Configure o bloqueio do perfil nos ajustes do Android.");
-    else {
-      b.setMessage(
-          "Os atalhos do perfil pessoal continuam acessíveis fora da calculadora.\n\n"
-              + "Para ter cópias independentes, crie um perfil de trabalho. A Calculadora será a"
-              + " administradora desse perfil. Abra a Calculadora com a maleta, crie outro PIN e"
-              + " reinstale seus apps pela Play Store de lá, se disponível.\n\n"
-              + "O PIN protege apenas esta tela. Configure também o bloqueio do perfil no Android."
-              + " Remover o perfil apaga os dados dele.\n\n"
-              + (d.isProvisioningAllowed(action)
-                  ? "O Android pedirá sua confirmação."
-                  : "Criação indisponível. Verifique se já existe um perfil de trabalho."));
-      if (d.isProvisioningAllowed(action))
-        b.setPositiveButton(
-            "Configurar",
-            (x, y) -> {
-              try {
-                startActivityForResult(
-                    new Intent(action)
-                        .putExtra(
-                            DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME,
-                            new ComponentName(this, Admin.class)),
-                    42);
-                calc();
-              } catch (Exception e) {
-                toast("Não foi possível iniciar a configuração");
-              }
-            });
-    }
-    dialog = b.show();
   }
 }

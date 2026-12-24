@@ -1,0 +1,20 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box;touch-action:manipulation}body{font:16px system-ui;color:#f3f8ff;text-align:center;background:radial-gradient(ellipse at 20% 0,#27536b,transparent 70%),#10152c;margin:auto;max-width:520px;padding:18px;min-height:100vh}h1{font-weight:300;font-size:32px;margin:10px}p{color:#bddeec}button,textarea{font:inherit;background:#ffffff16;color:inherit;border:1px solid #ffffff44;border-radius:18px;padding:13px}button:active{background:#6fdadc66}button{cursor:pointer}#board{display:grid;gap:7px;margin:20px auto;grid-template-columns:repeat(4,1fr)}#board button{aspect-ratio:1;padding:0;font-size:26px}.on{background:#95f2de!important;color:#172335;box-shadow:0 0 18px #76eedd44}textarea{width:100%;height:60vh;resize:none}strong{color:#99ffdf}</style><h1>Pares</h1><p>Encontre os oito pares de frutas.</p><strong id=scoreLabel></strong><div id=board></div><button onclick="board.innerHTML='';resetGame()">Embaralhar</button>
+<script>
+function resetGame(){let deck=Array.from("🍎🥝🍒🍊🍇🍋🍐🍉".repeat(2)),prev=null,turn=0,found=0,locked=false
+for(let i=15;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+function score(){scoreLabel.textContent=found===8?'Completo em '+turn+' jogadas!':found+' / 8 pares · '+turn+' jogadas'}
+score()
+deck.forEach(f=>{
+ let b=document.createElement('button');board.append(b);b.textContent='✧'
+ b.onclick=()=>{
+ if(locked||b.disabled||prev===b)return
+ b.textContent=f;b.className='on'
+ if(!prev){prev=b;return}
+ turn++
+ if(prev.textContent===f){prev.disabled=b.disabled=true;found++;prev=null}
+ else{locked=true;setTimeout(()=>{prev.textContent=b.textContent='✧';prev.className=b.className='';prev=null;locked=false},650)}
+ score()
+ }
+})
+} resetGame()</script></html>
