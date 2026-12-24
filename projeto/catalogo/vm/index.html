@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>.app{display:block;cursor:pointer;border:1px solid #ffffff30;padding:12px;border-radius:14px;margin:6px;text-align:left;background:#ffffff0c}body{background:#101b30;color:white;font:15px system-ui;text-align:center;margin:10px}button{background:#abece9;color:#132441;padding:12px;border:0;border-radius:18px;margin:3px}#screen{overflow:hidden;background:black;margin:auto;touch-action:none}#screen div{white-space:pre;font:14px/16px monospace;text-align:left}canvas{width:100%!important;height:auto!important;display:none}p{line-height:1.5;color:#cedfed}</style>
+<section id=intro><h2>Android x86 • Laboratório</h2><p>Emulação local experimental via v86. Android 4.4 antigo, sem Play Store, sem internet no sistema convidado e sem garantia de inicialização. Não use dados pessoais.</p><p>O disco é lido de i.copy.sh sob demanda (até 236 MiB). Requer memória livre e WebView atualizado. Pode levar vários minutos. Ao sair, a sessão termina. As tarefas e o cronômetro são temporários.</p><p>Kit de aplicativos • APKs para Android 4.4</p><label class=app><input type=checkbox checked id=foco>　Foco · Temporizador</label><label class=app><input type=checkbox checked id=lista>　Lista · Tarefas</label><p>Download pelo GitHub com cópia offline.</p><button id=start>Instalar e iniciar</button></section>
+<p id=info></p><div id=screen><div></div><canvas></canvas></div><section id=keys hidden><button data-key=1>Esc</button><button data-key=75>←</button><button data-key=77>→</button><button data-key=72>↑</button><button data-key=80>↓</button><button data-key=28>Enter</button><p>Aguarde a inicialização. Abra a gaveta de aplicativos no Android. Deslize sobre a tela para mover o cursor. Toque para clicar. Use as setas e Enter para navegar.</p></section>
+<script src="libv86.js"></script><script>
+const el=id=>document.getElementById(id), stage=el('screen')
+let vm
+el('start').onclick=async()=>{
+ const foco=el('foco').checked,lista=el('lista').checked
+ if(!foco&&!lista){el('info').textContent='Escolha pelo menos um aplicativo.';return}
+ el('intro').hidden=true;el('keys').hidden=false;el('info').textContent='Preparando 512 MiB de memória…'
+ try{
+ const disk=await fetch(foco&&lista?'apps.bin':foco?'foco.bin':'lista.bin')
+ const image=await new Response(disk.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ vm=new V86({boot_order:0x132,hda:{buffer:image},wasm_path:'v86.wasm',memory_size:512*1024*1024,vga_memory_size:8<<20,screen_container:stage,bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},cdrom:{url:'disc/.iso',size:247463936,async:true,fixed_chunk_size:1048576,use_parts:true},autostart:true,disable_speaker:true,disable_mouse:true})
+ vm.add_listener('emulator-ready',()=>el('info').textContent='Processador iniciado • Android x86')
+ const started=Date.now()
+ setInterval(()=>{if(!failed){const elapsed=Math.floor((Date.now()-started)/1000);el('info').textContent='Android 4.4  •  '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')}},1000)
+ let failed=false
+ vm.add_listener('download-error',()=>{failed=true;el('info').textContent='Falha ao carregar o disco. Verifique a conexão.'})
+ for(let k of document.querySelectorAll('[data-key]')) k.onclick=()=>{let n=+k.dataset.key;vm.keyboard_send_scancodes([n,n|128])}
+ let x,y,moved
+ stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;moved=false}
+ stage.onpointermove=e=>{if(!stage.hasPointerCapture(e.pointerId))return;let a=e.clientX-x,b=e.clientY-y;if(Math.abs(a)+Math.abs(b)>1){moved=true;vm.bus.send('mouse-delta',[a*2,-b*2]);x=e.clientX;y=e.clientY}}
+ stage.onpointerup=()=>{if(!moved){vm.bus.send('mouse-click',[true,false,false]);setTimeout(()=>vm.bus.send('mouse-click',[false,false,false]),100)}}
+ setInterval(()=>{const t=stage.firstElementChild;if(t.style.display!=='none'){t.style.transformOrigin='top left';t.style.transform='scale('+Math.min(1,stage.clientWidth/t.scrollWidth)+')'}},500)
+ }catch(e){el('info').textContent='Não foi possível iniciar neste aparelho.'}
+}
+</script>

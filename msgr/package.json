@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.9",
+    "nostr-tools": "^2.17.0"
+  }
+}

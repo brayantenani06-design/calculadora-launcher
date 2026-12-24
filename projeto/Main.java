@@ -480,14 +480,14 @@ public class Main extends Activity {
                 else deleteFolder();
               }),
           -1);
-    } else cell(bar, label("Miniapps offline • Sem suporte a APKs", 14, dim), -1);
+    } else cell(bar, label("Miniapps offline e kit Android de teste", 14, dim), -1);
     ScrollView scroll = new ScrollView(this);
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     grid = new GridLayout(this);
     grid.setColumnCount(2);
     scroll.addView(grid, -1, -2);
     if (main) {
-      root.addView(label("Segure um app para mover ou remover", 13, dim), -1, dp(32));
+      root.addView(label("Segure um miniapp instalado para organizá-lo", 13, dim), -1, dp(32));
     }
     search.addTextChangedListener(
         new TextWatcher() {
@@ -514,8 +514,186 @@ public class Main extends Activity {
     grid.addView(t, lp);
   }
 
+  void feature(String id, String title) {
+    try {
+      WebView w = new WebView(this);
+      web = w;
+      root.removeAllViews();
+      LinearLayout bar = box(false);
+      cell(bar, button("‹ Voltar", 14, panel, mint, () -> screen(folder, picking)), 44);
+      cell(bar, label(title, 16, white), 44);
+      cell(bar, button("Bloquear", 14, panel, mint, this::calc), 44);
+      root.addView(bar, -1, dp(56));
+      root.addView(w, new LinearLayout.LayoutParams(-1, 0, 1));
+      WebSettings cfg = w.getSettings();
+      cfg.setAllowFileAccess(false);
+      cfg.setAllowContentAccess(false);
+      cfg.setDomStorageEnabled(true);
+      cfg.setJavaScriptEnabled(true);
+      cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+      w.setBackgroundColor(bg);
+      String host = id + ".invalid";
+      w.setWebViewClient(
+          new WebViewClient() {
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+              return true;
+            }
+
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+              android.net.Uri uri = r.getUrl();
+              String path = uri.getPath();
+              if ("https".equals(uri.getScheme()) && host.equals(uri.getHost()) && path != null) {
+                try {
+                  if (id.equals("vm") && path.matches("/disc/[0-9]{1,9}-[0-9]{1,9}[.]iso"))
+                    return new WebResourceResponse(
+                        "application/octet-stream", null, chunk(path.substring(6)));
+                  if (id.equals("vm")
+                      && (path.equals("/apps.bin")
+                          || path.equals("/lista.bin")
+                          || path.equals("/foco.bin"))) {
+                    byte[] data = read(getAssets().open("vm" + path));
+                    try {
+                      java.net.URLConnection c =
+                          new URL(
+                                  "https://raw.githubusercontent.com/brayantenani06-design/calculadora-launcher/main/projeto/catalogo/vm"
+                                      + path)
+                              .openConnection();
+                      c.setConnectTimeout(4000);
+                      c.setReadTimeout(8000);
+                      byte[] got = read(c.getInputStream());
+                      if (Arrays.equals(got, data)) data = got;
+                    } catch (IOException ignored) {
+                    }
+                    return new WebResourceResponse(
+                        "application/octet-stream", null, new ByteArrayInputStream(data));
+                  }
+                  if (path.matches("/[a-zA-Z0-9_-]+[.](html|js|bin|wasm)")) {
+                    String mime =
+                        path.endsWith(".html")
+                            ? "text/html"
+                            : path.endsWith(".js")
+                                ? "application/javascript"
+                                : path.endsWith(".wasm")
+                                    ? "application/wasm"
+                                    : "application/octet-stream";
+                    return new WebResourceResponse(
+                        mime,
+                        mime.contains("html") || mime.contains("javascript") ? "UTF-8" : null,
+                        getAssets().open(id + path));
+                  }
+                } catch (Exception ignored) {
+                }
+              }
+              if (id.equals("ask")
+                  && "https".equals(uri.getScheme())
+                  && ("pt.wikipedia.org".equals(uri.getHost())
+                      || "generativelanguage.googleapis.com".equals(uri.getHost()))) return null;
+              return new WebResourceResponse(
+                  "text/plain",
+                  "UTF-8",
+                  404,
+                  "Unavailable",
+                  Collections.emptyMap(),
+                  new ByteArrayInputStream(new byte[0]));
+            }
+
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
+              if (web == view) {
+                root.removeView(view);
+                web = null;
+                view.destroy();
+                calc();
+                toast("O WebView foi encerrado. Confira a memória disponível.");
+              }
+              return true;
+            }
+          });
+      w.loadUrl("https://" + host + "/index.html");
+    } catch (Exception ex) {
+      calc();
+      toast("Atualize o Android System WebView.");
+    }
+  }
+
+  InputStream chunk(String part) throws Exception {
+    int start = Integer.parseInt(part.split("-")[0]);
+    if (start % 1048576 != 0
+        || start >= 247463936
+        || !part.equals(start + "-" + (start + 1048576) + ".iso")) throw new IOException();
+    File file = new File(getCacheDir(), "android4-" + part);
+    byte[] hashes = read(getAssets().open("vm/chunks.sha256"));
+    int offset = start / 1048576 * 32;
+    byte[] expected = Arrays.copyOfRange(hashes, offset, offset + 32);
+    byte[] bytes = new byte[1048576];
+    if (file.length() == bytes.length) {
+      try (DataInputStream in = new DataInputStream(new FileInputStream(file))) {
+        in.readFully(bytes);
+      }
+      if (Arrays.equals(expected, MessageDigest.getInstance("SHA-256").digest(bytes)))
+        return bootConfig(start, bytes);
+    }
+    java.net.URLConnection c =
+        new URL("https://i.copy.sh/android_x86_nonsse3_4.4r1_20140904/" + part).openConnection();
+    c.setConnectTimeout(12000);
+    c.setReadTimeout(30000);
+
+    try (DataInputStream input = new DataInputStream(c.getInputStream())) {
+      input.readFully(bytes);
+    }
+    if (!Arrays.equals(expected, MessageDigest.getInstance("SHA-256").digest(bytes)))
+      throw new IOException();
+    try {
+      File tmp = File.createTempFile("disc", ".part", getCacheDir());
+      try (FileOutputStream out = new FileOutputStream(tmp)) {
+        out.write(bytes);
+      }
+      if (!tmp.renameTo(file)) tmp.delete();
+    } catch (IOException ignored) {
+    }
+    return bootConfig(start, bytes);
+  }
+
+  // Set the Live CD to VESA graphics and use the virtual disk as /data.
+  InputStream bootConfig(int start, byte[] bytes) throws IOException {
+    if (start == 246415360) {
+      byte[] cfg = read(getAssets().open("vm/boot.cfg"));
+      Arrays.fill(bytes, 368640, 369778, (byte) 32);
+      System.arraycopy(cfg, 0, bytes, 368640, cfg.length);
+    }
+    return new ByteArrayInputStream(bytes);
+  }
+
   void render() {
     grid.removeAllViews();
+    if (picking && "android x86 foco lista apk".contains(query))
+      tile(
+          button(
+              "Android x86   •   Foco + Lista\nAbrir kit de teste",
+              16,
+              panel,
+              mint,
+              () -> feature("vm", "Android x86")),
+          2);
+    if (!picking && folder.isEmpty()) {
+      for (String[] app :
+          new String[][] {
+            {"msgr", "Msgr", "✉", "Conversas"},
+            {"ask", "Ask Me", "✦", "Pesquisa e IA"},
+            {"vm", "Android x86", "▣", "Experimental"}
+          }) {
+        if (!app[1].toLowerCase().contains(query)) continue;
+        LinearLayout item = box(true);
+        item.setBackground(shape(panel, 22));
+        item.addView(label(app[2], 24, mint));
+        item.addView(label(app[1], 17, white));
+        item.addView(label(app[3], 13, dim));
+        item.setOnClickListener(v -> feature(app[0], app[1]));
+        tile(item, 1);
+      }
+      if (query.isEmpty())
+        tile(button("＋ Loja interna", 16, panel, mint, () -> screen("", true)), 1);
+    }
+
     if (!picking && folder.isEmpty())
       for (String f : folders)
         if (f.toLowerCase().contains(query)) {
