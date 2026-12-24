@@ -318,7 +318,7 @@ public class Main extends Activity {
                         first = "";
                         unlocked = true;
                         home("");
-                        if (create) toast("Para voltar, toque em Entrar com PIN");
+                        if (create) toast("Para voltar, digite o PIN e toque em =");
                       } else {
                         int f = p.getInt("fails", 0) + 1;
                         p.edit()
@@ -373,7 +373,7 @@ public class Main extends Activity {
                   () -> {
                     if (shell != w || busy || isFinishing() || isDestroyed()) return;
                     if (!unlocked) {
-                      if (action.equals("keyboard")) keyboard(setup || !pinMode);
+                      if (action.equals("keyboard") && pinMode) keyboard(setup);
                       else if (action.equals("press")
                           && Arrays.asList("AC ± % ÷ 7 8 9 × 4 5 6 − 1 2 3 + , 0 ⌫ =".split(" "))
                               .contains(value)) {

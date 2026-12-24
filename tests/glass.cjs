@@ -14,6 +14,13 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
  const state=await p.evaluate(()=>({size:document.querySelector('main').scrollHeight,keys:[...document.querySelectorAll('.key')].map(k=>k.textContent),bottom:document.querySelector('.bottom')?.getBoundingClientRect().bottom}))
  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 0)')
  if(mode==='pin'||mode==='calc')assert.equal(state.keys.filter(k=>/^[0-9]/.test(k)).map(k=>k[0]).join(''),'1234567890')
+ if(mode==='calc'){
+  assert.equal(await p.locator('.bottom').count(),0)
+  assert(!/PIN/i.test(await p.innerText('main')))
+  await p.evaluate(()=>{window.pressed=[];window.Glass={act:(cmd,v)=>{if(cmd==='press')pressed.push(v)}}})
+  for(const k of ['AC','1','2','3','4','='])await p.getByRole('button',{name:k,exact:true}).click()
+  assert.equal(await p.evaluate(()=>pressed.join('')),'AC1234=')
+ }
  console.log(width,mode,state.size,state.bottom)
  if(mode==='pin'||mode==='calc')assert.equal(state.keys.length,mode==='pin'?12:20)
  if(width===390)await p.screenshot({path:'/tmp/'+mode+'.png'})

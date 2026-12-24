@@ -1,8 +1,8 @@
-# Calculadora 4 BETA 2 para Android
+# Calculadora 4 BETA 3 para Android
 
 [Baixar o APK de teste](https://github.com/brayantenani06-design/calculadora-launcher/raw/refs/heads/main/downloads/Calculadora.apk) · Android 9 ou superior e Android System WebView atualizado.
 
-Abra a calculadora, escolha um PIN de 4 a 8 dígitos e confirme com **=** duas vezes. Quem atualizou pode usar o PIN anterior em **Entrar com PIN**. A entrada direta pelo visor também funciona, mas exibe os números. Toque em **Bloquear** para sair. Os conteúdos são locais e não têm recuperação por e-mail.
+Abra a calculadora, escolha um PIN de 4 a 8 dígitos e confirme com **=** duas vezes. Para entrar novamente, toque em **AC**, digite o PIN e toque em **=**. Os números ficam visíveis durante a digitação. A atualização mantém o PIN anterior. Toque em **Bloquear** para sair. Os conteúdos são locais e não têm recuperação por e-mail.
 
 ## Interface 4 BETA
 

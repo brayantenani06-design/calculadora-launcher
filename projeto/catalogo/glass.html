@@ -44,7 +44,7 @@ const node=(tag,cls,txt='')=>{const n=document.createElement(tag);n.className=cl
 function send(cmd,val=''){if(window.Glass)Glass.act(cmd,val)}
 function keyboard(s){
  const pin=s.mode==='pin'
- main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">4 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section><button class="bottom glass pill"></button><div class=homebar></div>'
+ main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">4 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section>'+(pin?'<button class="bottom glass pill"></button>':'')+'<div class=homebar></div>'
  const letters=['','','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ']
  for(const k of (pin?'1 2 3 4 5 6 7 8 9 ⌫ 0 =':'AC ± % ÷ 1 2 3 × 4 5 6 − 7 8 9 + , 0 ⌫ =').split(' ')){
  const btn=node('button','key glass '+(k==='='?'eq':'÷×−+'.includes(k)?'op':'AC ± % ⌫'.includes(k)?'fun':''),k)
@@ -52,9 +52,11 @@ function keyboard(s){
  btn.onclick=()=>send('press',k)
  main.querySelector('.keys').append(btn)
  }
- let bottom=main.querySelector('.bottom')
- bottom.innerHTML=pin?(s.setup?'Limpar':'Voltar à calculadora'):svg('lock',18)+' Entrar com PIN'
- bottom.onclick=()=>send('keyboard')
+ if(pin){
+  const bottom=main.querySelector('.bottom')
+  bottom.textContent=s.setup?'Limpar':'Voltar à calculadora'
+  bottom.onclick=()=>send('keyboard')
+ }
 }
 function tile(id,fn,name,action){
  const [label,a,b]=icons[id],btn=node('button','tile'+(action?' glass':'')),icon=node('div','icon')
