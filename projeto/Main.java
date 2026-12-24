@@ -20,7 +20,7 @@ import javax.crypto.*;
 import javax.crypto.spec.*;
 
 public class Main extends Activity {
-  final int bg = 0xff101619,
+  final int bg = Color.BLACK,
       panel = 0x42afddff,
       mint = 0xffa4edff,
       dim = 0xffd1dfef,
@@ -93,38 +93,9 @@ public class Main extends Activity {
     p = getSharedPreferences("local", 0);
 
     root = box(true);
-    getWindow().setStatusBarColor(0xff111d57);
-    getWindow().setNavigationBarColor(0xff081849);
-    root.setBackground(
-        new Drawable() {
-          public void draw(Canvas c) {
-            float w = getBounds().width(), h = getBounds().height();
-            if (w * h == 0) return;
-            Paint q = new Paint(1);
-            q.setShader(
-                new LinearGradient(0, 0, w, h, 0xff143452, 0xff090d23, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, q);
-            for (float[] a : new float[][] {{.12f, .32f, .84f}, {1, .72f, .88f}, {.8f, 0, .58f}}) {
-              q.setShader(
-                  new RadialGradient(
-                      w * a[0],
-                      h * a[1],
-                      w * a[2],
-                      a[0] == 1 ? 0x996449ce : a[1] == 0 ? 0x995086ef : 0x9924b2bf,
-                      0,
-                      Shader.TileMode.CLAMP));
-              c.drawRect(0, 0, w, h, q);
-            }
-          }
-
-          public int getOpacity() {
-            return PixelFormat.OPAQUE;
-          }
-
-          public void setAlpha(int a) {}
-
-          public void setColorFilter(ColorFilter f) {}
-        });
+    getWindow().setStatusBarColor(Color.BLACK);
+    getWindow().setNavigationBarColor(Color.BLACK);
+    root.setBackgroundColor(Color.BLACK);
     setContentView(root);
     root.setOnApplyWindowInsetsListener(
         (v, i) -> {

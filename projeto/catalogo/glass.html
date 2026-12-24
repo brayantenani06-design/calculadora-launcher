@@ -1,8 +1,7 @@
 <!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}html,body{margin:0;height:100%;overflow:hidden;color:white;background:#041342;font:16px -apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}button,input{font:inherit;color:inherit;outline-offset:3px;border:0;background:none}button{padding:0;cursor:pointer;transition:transform .19s cubic-bezier(.2,1.5,.4,1),filter .15s;touch-action:manipulation}button:active{transform:scale(.89);filter:brightness(1.55)}svg{display:block}#sea,#veil{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#veil{background:linear-gradient(#02123a55,#00124022 40%,#030c3170)}body.pin #veil{backdrop-filter:blur(22px);background:#08183a70}body.calc #veil{backdrop-filter:blur(7px);background:#03092873}
-main{position:relative;max-width:540px;margin:auto;height:100%;padding:14px 17px 8px;display:flex;flex-direction:column;animation:appear .32s ease-out}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}html,body{margin:0;height:100%;overflow:hidden;color:white;background:#000;font:16px -apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}button,input{font:inherit;color:inherit;outline-offset:3px;border:0;background:none}button{padding:0;cursor:pointer;transition:transform .19s cubic-bezier(.2,1.5,.4,1),filter .15s;touch-action:manipulation}button:active{transform:scale(.89);filter:brightness(1.55)}svg{display:block}main{position:relative;max-width:540px;margin:auto;height:100%;padding:14px 17px 8px;display:flex;flex-direction:column;animation:appear .32s ease-out}
 @keyframes appear{from{opacity:.1;transform:scale(.94) translateY(9px)}}.glass,.icon{position:relative;isolation:isolate;border-radius:50px;background:linear-gradient(148deg,#ffffff35,#c9eaff13 48%,#9dbbff22 78%,#fff3);box-shadow:inset 0 1px 1px #ffffffaa,inset 0 -1px 1px #e5f6ff78,inset 1px 0 1px #fff4,inset -1px 0 1px #fff3,inset 0 0 14px #efffff1f,0 5px 14px #000a3626;backdrop-filter:blur(19px) saturate(160%)}
 .glass:before,.icon:before{pointer-events:none;content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(130deg,#fff9 4%,#fff1 28%,transparent 54%,#ffffff99 93%);-webkit-mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);-webkit-mask-composite:xor}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{font-size:14px;padding:0 16px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px}.badge{font-size:11px;letter-spacing:1.3px;font-weight:600;color:#ddf5ff}.display{flex:1;display:flex;flex-direction:column;align-items:end;justify-content:end;min-height:60px;padding:0 10px 12px}.result{font-weight:200;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}.hint{color:#deecff;font-size:clamp(13px,2.3vh,21px);min-height:1.3em;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
@@ -22,19 +21,7 @@ main{position:relative;max-width:540px;margin:auto;height:100%;padding:14px 17px
 @supports not (aspect-ratio:1){.key{height:10vh;width:10vh}.icon{height:16vw;width:16vw}}
 @media(max-height:420px){.hint{display:none}.pin .hint{display:block}.display{min-height:28px}.keys{max-width:310px}.pin .keys{max-width:250px}.pin .key{width:min(22vw,12vh)}.key small{font-size:7px;min-height:8px}}
 </style>
-<svg id=sea viewBox="0 0 410 860" preserveAspectRatio="xMidYMid slice">
-<defs>
-<linearGradient id=base x2=".8" y2="1"><stop stop-color="#041142"/><stop offset=".36" stop-color="#215ade"/><stop offset=".62" stop-color="#73e7ff"/><stop offset="1" stop-color="#4536de"/></linearGradient>
-<linearGradient id=a x2=".85" y2=".65"><stop stop-color="#42e0ff"/><stop offset=".32" stop-color="#207bfa"/><stop offset=".64" stop-color="#1722a3"/><stop offset=".87" stop-color="#067bff"/><stop offset="1" stop-color="#b6ffff"/></linearGradient>
-<linearGradient id=b x2=".25" y2=".9"><stop stop-color="#cdfaff"/><stop offset=".18" stop-color="#49cdff"/><stop offset=".51" stop-color="#184adb"/><stop offset="1" stop-color="#06104b"/></linearGradient>
-<linearGradient id=c x2=".8" y2=".2"><stop stop-color="#6355fb"/><stop offset=".47" stop-color="#141885"/><stop offset=".93" stop-color="#419bff"/><stop offset="1" stop-color="#98efff"/></linearGradient>
-</defs><path fill="url(#base)" d="M0 0H410V860H0Z"/>
-<path fill="url(#a)" d="M-50 700C250 400 10 125 502 -42V-80H-60Z"/>
-<path fill="url(#c)" d="M-50 -30H345C155 30 200 280 -50 360Z"/>
-<path fill="url(#b)" d="M-50 720C80 386 480 500 457 100V930H-50Z"/>
-<path fill="url(#a)" d="M-50 800C140 453 389 805 475 246V900H-50Z"/>
-<path fill="url(#c)" d="M-50 832Q128 626 235 747T500 504V900H-50Z"/>
-</svg><div id=veil></div><main></main><script>
+<main></main><script>
 const main=document.querySelector('main'),$=s=>document.getElementById(s)
 let state={},page='',finder=false
 const path={
@@ -59,7 +46,7 @@ function keyboard(s){
  const pin=s.mode==='pin'
  main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">4 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section><button class="bottom glass pill"></button><div class=homebar></div>'
  const letters=['','','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ']
- for(const k of (pin?'1 2 3 4 5 6 7 8 9 ⌫ 0 =':'AC ± % ÷ 7 8 9 × 4 5 6 − 1 2 3 + , 0 ⌫ =').split(' ')){
+ for(const k of (pin?'1 2 3 4 5 6 7 8 9 ⌫ 0 =':'AC ± % ÷ 1 2 3 × 4 5 6 − 7 8 9 + , 0 ⌫ =').split(' ')){
  const btn=node('button','key glass '+(k==='='?'eq':'÷×−+'.includes(k)?'op':'AC ± % ⌫'.includes(k)?'fun':''),k)
  if(pin&&letters[k])btn.append(node('small','',letters[k]))
  btn.onclick=()=>send('press',k)

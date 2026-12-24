@@ -17,6 +17,7 @@ const mine=numberOf(me),tag=n=>'msgr-v4-'+n
 const directoryKind=30078
 let registration=null,request=null
 $('number').value=pretty(mine)
+text('myNumber','Seu número Msgr • '+pretty(mine))
 function showRegistration(){
  text('activate',db.listed?'Renovar cadastro':'Ativar número')
  text('registered',db.listed?'Número publicado. Renove se não for encontrado.':'Ative para que outras pessoas encontrem você pelo número.')
@@ -76,7 +77,7 @@ function openRoom(id){
  let prev=active;active=id
  $('list').hidden=!!id;$('chat').hidden=!id
  for(const k of ['bar','compose'])$(k).style.display=id?'flex':'none'
- if(id){for(const m of db.messages)if(m.peer===id)m.unread=false;text('who',name(id))}
+ if(id){for(const m of db.messages)if(m.peer===id)m.unread=false;text('who',name(id));text('peerNumber',pretty(numberOf(id)))}
  if(prev!==id)$('bodyText').value=''
  save();draw()
 }
@@ -86,7 +87,7 @@ function draw(){
  const panel=$(active?'chat':'rooms');panel.textContent=''
  if(!active){
  const keys=[...new Set([...db.messages.map(m=>m.peer).reverse(),...Object.keys(db.contacts)])]
- if(!keys.length){panel.append(node('h2','Comece uma conversa'),node('p','Abra Meu número e código ou toque em + Nova para adicionar alguém.'));return}
+ if(!keys.length){panel.append(node('h2','Comece uma conversa'),node('p','Compartilhe seu número '+pretty(mine)+' depois de ativá-lo em Meu número e código. Para adicionar alguém, toque em + Nova.'));return}
  for(const id of keys){
  const arr=db.messages.filter(m=>m.peer===id),last=arr[arr.length-1],count=arr.filter(m=>m.unread).length
  const b=node('button',name(id)+(count?' • '+count:''),'room')
@@ -95,10 +96,11 @@ function draw(){
  }else{
  for(const m of db.messages.filter(m=>m.peer===active)){
  const n=node('div',m.body,'bubble'+(m.mine?' mine':''))
+ if(!m.mine)n.prepend(node('small',pretty(numberOf(m.peer)),'sender'))
  n.append(node('small',new Date(m.time).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(m.mine?(m.event?' · Na fila':' · Enviada'):'')))
  panel.append(n)
  }
- if(!panel.children.length)panel.append(node('p','Envie a primeira mensagem. “Enviada” significa que um servidor aceitou o envio.'))
+ if(!panel.children.length)panel.append(node('p','Envie a primeira mensagem para '+pretty(numberOf(active))+'. “Enviada” significa que um servidor aceitou o envio.'))
  panel.scrollTop=panel.scrollHeight
  }
 }
