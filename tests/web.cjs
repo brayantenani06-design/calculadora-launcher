@@ -8,7 +8,8 @@ async function page(id){
  p.on('pageerror',e=>console.error(e));p.on('console',e=>console.log(e.text().slice(0,100)))
  await p.route('https://'+id+'.invalid/**',r=>r.fulfill({path:'projeto/catalogo/'+id+new URL(r.request().url()).pathname}))
  await p.routeWebSocket(/wss:.*/,s=>{sockets.push(s);s.onMessage(msg=>{
- let [type,m]=JSON.parse(msg)
+ let [type,m,filter]=JSON.parse(msg)
+ if(type==='REQ'&&filter['#d'])for(const event of events)if(event.kind===30078&&filter['#d'].includes(event.tags[0][1]))s.send(JSON.stringify(['EVENT',m,event]))
  if(type==='EVENT'&&online){events.push(m);s.send(JSON.stringify(['OK',m.id,true,'']));sockets.forEach(x=>x.send(JSON.stringify(['EVENT','inbox',m])))}
  })})
  await p.goto('https://'+id+'.invalid/index.html')
@@ -19,6 +20,12 @@ await a.click('#add');await a.fill('#person','Teste');await a.fill('#address',aw
 await a.fill('#bodyText','Olá mundo!');await a.click('#send');await d.click('.room');await d.locator('.bubble').filter({hasText:'Olá mundo!'}).waitFor();assert(!JSON.stringify(events).includes('Olá mundo!'))
 online=false;await d.fill('#bodyText','Retorno!');await d.click('#send');await d.getByText(/Na fila/).waitFor();online=true;await d.reload();await a.getByText('Retorno!',{exact:false}).waitFor()
 console.log('Msgr OK',events.length)
+await a.click('#back');await d.click('summary');await d.click('#activate');await d.getByText(/Número publicado/).waitFor()
+const number=await d.inputValue('#number')
+await a.click('#add');await a.fill('#person','Contato');await a.fill('#address',number);await a.click('#form button')
+await a.getByText(/localizado/).waitFor();assert.equal(await a.inputValue('#address'),await d.inputValue('#code'))
+await a.click('#form button');await a.click('#details');assert((await a.innerText('#error')).includes(number))
+await d.reload();assert.equal(await d.inputValue('#number'),number);console.log('Number OK')
 let p=await page('ask')
 await p.route('https://pt.wikipedia.org/**',r=>r.fulfill({body:cp.execFileSync('curl',['-fsSL',r.request().url()]),headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}}))
 await p.click('text=Brasil');await p.locator('article small').getByText(/Wikipédia/).count()

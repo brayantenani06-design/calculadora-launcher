@@ -10,13 +10,59 @@ function save(){
  try{localStorage.msgr=JSON.stringify(db)}catch{alert('Sem espaço para salvar. As alterações podem ser perdidas.')}
 }
 save()
+// An opt-in, signed, addressable Nostr event maps the short alias to the full key.
+const numberOf=pub=>(parseInt(pub.slice(0,12),16)%1000000000000).toString().padStart(12,'0')
+const pretty=v=>v.replace(/(.{4})(?=.)/g,'$1 ')
+const mine=numberOf(me),tag=n=>'msgr-v4-'+n
+const directoryKind=30078
+let registration=null,request=null
+$('number').value=pretty(mine)
+function showRegistration(){
+ text('activate',db.listed?'Renovar cadastro':'Ativar número')
+ text('registered',db.listed?'Número publicado. Renove se não for encontrado.':'Ative para que outras pessoas encontrem você pelo número.')
+}
+showRegistration()
+$('activate').onclick=()=>{
+ if(!sockets.size){text('registered','Sem conexão. Tente novamente.');return}
+ registration=finalizeEvent({kind:directoryKind,tags:[['d',tag(mine)]],content:'Msgr 4',created_at:Math.floor(Date.now()/1000)},sk)
+ const thisEvent=registration
+ text('registered','Publicando…')
+ sockets.forEach(s=>publish(s,{event:registration}))
+ setTimeout(()=>{if(registration===thisEvent){registration=null;text('registered','Sem confirmação. Tente novamente ou use o código longo.')}},9000)
+}
+$('copyNum').onclick=async()=>{try{await navigator.clipboard.writeText(mine);text('copyNum','Copiado')}catch{$('number').focus();$('number').select();text('copyNum','Segure para copiar')}}
+function lookup(num){
+ if(num===mine){text('error','Use o número da outra pessoa.');return}
+ if(!sockets.size){text('error','Conecte-se à internet para localizar o número.');return}
+ const id='find-'+Date.now()
+ request={id,num,hits:new Set()}
+ text('error','Procurando o número…')
+ sockets.forEach(s=>s.send(JSON.stringify(['REQ',id,{kinds:[directoryKind],'#d':[tag(num)],limit:10}])))
+ setTimeout(()=>{
+ sockets.forEach(s=>{if(s.readyState===1)s.send(JSON.stringify(['CLOSE',id]))})
+ if(request?.id!==id)return
+ const hits=request.hits;request=null
+ if(hits.size!==1){text('error',hits.size?'Há mais de uma chave. Peça o código npub.':'Número não encontrado. Peça para a pessoa ativar ou renovar o número e tente novamente.');return}
+ const pub=[...hits][0]
+ $('address').value=npubEncode(pub)
+ text('error','Número '+pretty(num)+' localizado. Confira o código com a pessoa e toque em Conversar.')
+ },4000)
+}
+$('address').oninput=()=>{request=null;text('error','')}
+
 $('code').value=npubEncode(me)
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);text('copy','Copiado')}catch{$('code').focus();$('code').select();text('copy','Segure o texto para copiar')}}
-$('add').onclick=()=>{$('form').hidden=!$('form').hidden;$('identity').open=false}
+$('add').onclick=()=>{request=null;text('error','');$('form').hidden=!$('form').hidden;$('identity').open=false}
 $('form').onsubmit=e=>{
  e.preventDefault()
  try{
- const {type,data}=decode($('address').value.trim())
+ const raw=$('address').value.trim(),digits=raw.replace(/[\s-]/g,'')
+ if(/^\d+$/.test(digits)){
+ if(digits.length!==12)text('error','O número Msgr tem 12 dígitos.')
+ else lookup(digits)
+ return
+ }
+ const {type,data}=decode(raw)
  if(type!=='npub'||data===me)throw Error()
  v2.utils.getConversationKey(sk,data)
  db.contacts[data]=$('person').value.trim()||data.slice(0,10)
@@ -26,6 +72,7 @@ $('form').onsubmit=e=>{
 function node(tag,value,cls=''){let n=document.createElement(tag);n.className=cls;n.textContent=value;return n}
 const name=id=>db.contacts[id]||npubEncode(id).slice(0,16)+'…'
 function openRoom(id){
+ request=null;
  let prev=active;active=id
  $('list').hidden=!!id;$('chat').hidden=!id
  for(const k of ['bar','compose'])$(k).style.display=id?'flex':'none'
@@ -34,12 +81,12 @@ function openRoom(id){
  save();draw()
 }
 $('back').onclick=()=>openRoom('')
-$('details').onclick=()=>{let c=npubEncode(active);openRoom('');$('form').hidden=false;$('address').value=c;$('person').value=db.contacts[decode(c).data]||'';$('list').scrollTop=0}
+$('details').onclick=()=>{let c=npubEncode(active);request=null;text('error','Número Msgr • '+pretty(numberOf(active)));$('identity').open=false;openRoom('');$('form').hidden=false;$('address').value=c;$('person').value=db.contacts[decode(c).data]||'';$('list').scrollTop=0}
 function draw(){
  const panel=$(active?'chat':'rooms');panel.textContent=''
  if(!active){
  const keys=[...new Set([...db.messages.map(m=>m.peer).reverse(),...Object.keys(db.contacts)])]
- if(!keys.length){panel.append(node('h2','Comece uma conversa'),node('p','Compartilhe seu código ou toque em + Nova para adicionar alguém.'));return}
+ if(!keys.length){panel.append(node('h2','Comece uma conversa'),node('p','Abra Meu número e código ou toque em + Nova para adicionar alguém.'));return}
  for(const id of keys){
  const arr=db.messages.filter(m=>m.peer===id),last=arr[arr.length-1],count=arr.filter(m=>m.unread).length
  const b=node('button',name(id)+(count?' • '+count:''),'room')
@@ -90,10 +137,12 @@ function connect(url){
  const signed=finalizeEvent({kind:22242,created_at:Math.floor(Date.now()/1000),content:'',tags:[['relay',url],['challenge',id]]},sk)
  auth=signed.id;s.send(JSON.stringify(['AUTH',signed]))
  }else if(type==='OK'&&e===true){
+ if(id===registration?.id){db.listed=true;registration=null;save();showRegistration();return}
  if(id===auth){s.send(JSON.stringify(['CLOSE','inbox']));sync();return}
  const m=db.messages.find(x=>x.event&&x.id===id)
  if(m){delete m.event;save();draw()}
  }else if(type==='EVENT'&&id==='inbox')receive(e)
+ else if(type==='EVENT'&&request&&id===request.id&&e.kind===directoryKind&&e.tags.find(t=>t[0]==='d')?.[1]===tag(request.num)&&numberOf(e.pubkey)===request.num&&verifyEvent(e))request.hits.add(e.pubkey)
  }catch{}
  }
 }

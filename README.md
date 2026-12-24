@@ -1,14 +1,22 @@
-# Calculadora 3.0 para Android
+# Calculadora 4 BETA para Android
 
 [Baixar o APK de teste](https://github.com/brayantenani06-design/calculadora-launcher/raw/refs/heads/main/downloads/Calculadora.apk) · Android 9 ou superior e Android System WebView atualizado.
 
 Abra a calculadora, escolha um PIN de 4 a 8 dígitos e confirme com **=** duas vezes. Quem atualizou pode usar o PIN anterior em **Entrar com PIN**. A entrada direta pelo visor também funciona, mas exibe os números. Toque em **Bloquear** para sair. Os conteúdos são locais e não têm recuperação por e-mail.
 
+## Interface 4 BETA
+
+O novo ícone adaptativo usa os quatro símbolos em círculos azuis. A interface com efeito de vidro é inspirada no iPhone e roda dentro da Calculadora no Android. Deslize para baixo na área inicial para buscar, deslize sobre o visor para apagar o último dígito ou use a barra inferior dos aplicativos para voltar ao início.
+
+Prévias em navegador com dados de exemplo
+
+<img src="previews/calc.png" width="23%" alt="Calculadora"> <img src="previews/pin.png" width="23%" alt="PIN"> <img src="previews/home.png" width="23%" alt="Tela inicial"> <img src="previews/store.png" width="23%" alt="Loja">
+
 ## Msgr
 
 1. Instale a mesma versão nos dois aparelhos e abra o Msgr após desbloquear.
-2. Em **Meu código público**, copie o código que começa por `npub1` e envie à pessoa por um canal de confiança.
-3. No outro aparelho, toque em **+ Nova**, escolha um nome, cole o código e toque em **Conversar**. Confira os códigos antes de confiar no contato. O nome é apenas um apelido local.
+2. Abra **Meu número e código**. Para permitir que outras pessoas encontrem você, toque em **Ativar número** e aguarde a confirmação. Compartilhe o identificador de 12 dígitos. Ele não é seu telefone ou PIN. A ativação publica uma associação assinada entre o número e sua chave pública em servidores Nostr. Esse registro pode continuar público. Seu nome de contato fica no aparelho.
+3. No outro aparelho, toque em **+ Nova** e informe um nome e o número. Toque em **Buscar ou conversar**. Aguarde a consulta e confira o código público completo com a pessoa por um canal de confiança. Toque no botão novamente para conversar. Os números são identificadores curtos e podem coincidir. Se a busca falhar, renove o cadastro ou use o código longo iniciado por `npub1`. O código longo funciona sem ativação.
 4. Envie uma mensagem de texto. Mantenha o Msgr aberto para sincronizar e receber. Se perder a conexão, reabra a conversa com acesso à internet para enviar a fila.
 
 O Msgr usa dados móveis ou Wi-Fi. Não usa SMS. Não há notificações em segundo plano, chamadas ou anexos. **Enviada** significa que ao menos um servidor aceitou a mensagem. A entrega posterior depende da retenção dos servidores públicos, sem garantia de entrega ou leitura. Há um limite de 150 eventos por consulta e o histórico pode ser incompleto.
@@ -36,6 +44,6 @@ O pacote contém os componentes já compilados. Para gerar novamente o APK, use 
 - Msgr — execute `npm ci` em `msgr` e rode `bash build.sh` nessa pasta. O arquivo NOTICE.txt reúne as licenças.
 - Kit Android — use o mesmo ambiente com e2fsprogs 1.47.2, gzip e uma senha de teste em PASS. Execute `bash guest/build.sh` a partir da raiz. Esse script gera uma chave temporária exclusiva para os apps convidados.
 - Emulação — v86 0.5.494 sob BSD-2-Clause. SeaBIOS rel-1.16.2 com código-fonte em third_party, configuração e licenças em projeto/catalogo/vm. O disco de Android x86 não é redistribuído no APK. A configuração de boot em memória seleciona VESA e o disco de dados.
-- Testes com Node 24, Playwright e Chromium em /usr/bin/chromium — `node tests/web.cjs` usa conexão simulada para o Msgr, Wikipédia real via curl e Gemini simulado. `node tests/vm.cjs DIRETORIO` usa os blocos do CD em cache no formato INICIO-FIM.iso.
+- Testes com Node 24, Playwright e Chromium em /usr/bin/chromium — `node tests/glass.cjs` abre as cinco telas com dados de teste. `node tests/web.cjs` usa conexão simulada para o Msgr, Wikipédia real via curl e Gemini simulado. `node tests/vm.cjs DIRETORIO` usa os blocos do CD em cache no formato INICIO-FIM.iso.
 
 O aplicativo ainda precisa de testes em aparelhos Android físicos. O modo Gemini não foi validado com uma credencial real.
