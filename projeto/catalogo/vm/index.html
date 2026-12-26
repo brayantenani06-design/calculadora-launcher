@@ -9,7 +9,7 @@ body.full{margin:0;background:#000;overflow:hidden}
 .full #expand{position:fixed;top:8px;right:10px;z-index:5;margin:0;padding:10px 13px;color:#fff;background:#0a1024b8;backdrop-filter:blur(10px);border:1px solid #ffffff50;font-size:13px}
 </style>
 <section id=intro><h2>Android x86 • Laboratório</h2><p>Emulação local experimental via v86. Android 4.4 antigo, sem Play Store, sem internet no sistema convidado e sem garantia de inicialização. Não use dados pessoais.</p><p>O disco é lido de i.copy.sh sob demanda (até 236 MiB). Requer memória livre e WebView atualizado. Pode levar vários minutos. Ao sair, a sessão termina. As tarefas e o cronômetro são temporários.</p><p>Kit de aplicativos • APKs para Android 4.4</p><label class=app><input type=checkbox checked id=foco>　Foco · Temporizador</label><label class=app><input type=checkbox checked id=lista>　Lista · Tarefas</label><p>Download pelo GitHub com cópia offline.</p><button id=start>Instalar e iniciar</button></section>
-<p id=info></p><div id=screen><div></div><canvas></canvas></div><section id=keys hidden><button id=expand aria-pressed=false>⛶ Tela cheia</button><button data-key=1>Esc</button><button data-key=75>←</button><button data-key=77>→</button><button data-key=72>↑</button><button data-key=80>↓</button><button data-key=28>Enter</button><p>Aguarde a inicialização. Abra a gaveta de aplicativos no Android. Deslize sobre a tela para mover o cursor. Toque para clicar. Use as setas e Enter para navegar.</p></section>
+<p id=info></p><div id=screen><div></div><canvas></canvas></div><section id=keys hidden><button id=expand aria-pressed=false>⛶ Tela cheia</button><button id=pause disabled>Pausar</button><button data-key=1>Esc</button><button data-key=75>←</button><button data-key=77>→</button><button data-key=72>↑</button><button data-key=80>↓</button><button data-key=28>Enter</button><p>Aguarde a inicialização. Abra a gaveta de aplicativos no Android. Deslize sobre a tela para mover o cursor. Toque para clicar. Use as setas e Enter para navegar.</p></section>
 <script src="libv86.js"></script><script>
 const el=id=>document.getElementById(id), stage=el('screen')
 let vm
@@ -33,8 +33,26 @@ el('start').onclick=async()=>{
  const image=await new Response(disk.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  vm=new V86({boot_order:0x132,hda:{buffer:image},wasm_path:'v86.wasm',memory_size:512*1024*1024,vga_memory_size:8<<20,screen_container:stage,bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},cdrom:{url:'disc/.iso',size:247463936,async:true,fixed_chunk_size:1048576,use_parts:true},autostart:true,disable_speaker:true,disable_mouse:true})
  vm.add_listener('emulator-ready',()=>el('info').textContent='Processador iniciado • Android x86')
- const started=Date.now()
- setInterval(()=>{if(!failed){const elapsed=Math.floor((Date.now()-started)/1000);el('info').textContent='Android 4.4  •  '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')}},1000)
+ let started=Date.now(),paused=0
+ const pause=el('pause')
+ pause.disabled=false
+ pause.onclick=async()=>{
+ pause.disabled=true
+ try{
+ if(paused){
+ await vm.run()
+ started+=Date.now()-paused
+ paused=0
+ pause.textContent='Pausar'
+ }else{
+ await vm.stop()
+ paused=Date.now()
+ pause.textContent='Retomar'
+ el('info').textContent='Sessão pausada'
+ }
+ }finally{pause.disabled=false}
+ }
+ setInterval(()=>{if(!failed&&!paused){const elapsed=Math.floor((Date.now()-started)/1000);el('info').textContent='Android 4.4  •  '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')}},1000)
  let failed=false
  vm.add_listener('download-error',()=>{failed=true;if(document.body.classList.contains('full'))el('expand').click();el('info').textContent='Falha ao carregar o disco. Verifique a conexão.'})
  for(let k of document.querySelectorAll('[data-key]')) k.onclick=()=>{let n=+k.dataset.key;vm.keyboard_send_scancodes([n,n|128])}

@@ -21,6 +21,16 @@
 @supports not (aspect-ratio:1){.key{height:10vh;width:10vh}.icon{height:16vw;width:16vw}}
 @media(max-height:420px){.hint{display:none}.pin .hint{display:block}.display{min-height:28px}.keys{max-width:310px}.pin .keys{max-width:250px}.pin .key{width:min(22vw,12vh)}.key small{font-size:7px;min-height:8px}}
 .store .tile span{white-space:normal;text-align:left;min-width:0}.store small{display:block;color:#bdc9dc;font-size:12px;line-height:16px;margin-top:4px}.store .icon{flex:none}.icon{font-size:27px}.store .action{flex:none}.apps.store{grid-template-columns:minmax(0,1fr)}#channels{display:flex;gap:8px;margin-top:10px}#channels select{background:#212834;color:white;min-width:0;border-radius:20px;padding:6px}#play{flex:1;color:#99e7ff}#sync{font-size:21px}
+body.home main{max-width:1200px;background:radial-gradient(ellipse at 80% 110%,#452184,transparent 56%),radial-gradient(ellipse at 0 15%,#143b63,transparent 57%),#080b1b;padding-right:62px}
+.home #dock{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;width:48px;gap:12px;padding:9px 2px;border-radius:16px}
+.home #dock .icon{width:36px;height:36px}.home #dock button{width:42px}
+.home #clock{display:none}.home #find{margin-top:14px}.home #grid{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));grid-template-columns:repeat(3,minmax(0,1fr))}
+.home #grid .icon{width:min(14vw,60px);height:min(14vw,60px)}
+.home #tool{display:flex;justify-content:center;gap:6px}.home #tool button{font-size:13px}
+#tabs{display:flex;gap:15px;margin-top:14px}#tabs button{padding:7px 0;color:#acb7d5;font-size:14px}#tabs button[aria-selected=true]{color:white;border-bottom:2px solid #6de8ff}
+.home .badge{display:none}
+@media(min-width:600px){.home #grid{grid-template-columns:repeat(6,minmax(0,1fr))}.home .badge{display:block}}
+@media(max-height:430px){.home #find,.home #tabs{margin-top:2px}.home #grid .icon{height:38px;width:38px}.home #tool{display:none}}
 </style>
 <main></main><script>
 const main=document.querySelector('main'),$=s=>document.getElementById(s)
@@ -45,7 +55,7 @@ const node=(tag,cls,txt='')=>{const n=document.createElement(tag);n.className=cl
 function send(cmd,val=''){if(window.Glass)Glass.act(cmd,val)}
 function keyboard(s){
  const pin=s.mode==='pin'
- main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">5 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section>'+(pin?'<button class="bottom glass pill"></button>':'')+'<div class=homebar></div>'
+ main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">5.1 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section>'+(pin?'<button class="bottom glass pill"></button>':'')+'<div class=homebar></div>'
  const letters=['','','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ']
  for(const k of (pin?'1 2 3 4 5 6 7 8 9 ⌫ 0 =':'AC ± % ÷ 1 2 3 × 4 5 6 − 7 8 9 + , 0 ⌫ =').split(' ')){
  const btn=node('button','key glass '+(k==='='?'eq':'÷×−+'.includes(k)?'op':'AC ± % ⌫'.includes(k)?'fun':''),k)
@@ -67,10 +77,10 @@ function tile(id,fn,name,action){
  return btn
 }
 function showSearch(){finder=true;$('find').classList.remove('hidden');$('clock').classList.add('hidden');$('q').focus()}
-function dismiss(){finder=false;$('find').classList.toggle('hidden',page==='home');$('clock').classList.toggle('hidden',page!=='home');$('q').value='';$('q').blur();render()}
+function dismiss(){finder=false;$('find').classList.toggle('hidden',false);$('clock').classList.toggle('hidden',page!=='home');$('q').value='';$('q').blur();render()}
 function home(s){
  const h=page==='home',store=page==='store'
- main.innerHTML='<header class=row><button id=back class="glass pill"></button><span class=badge>5 BETA</span><button id=right class="glass pill"></button></header><div id=clock class="'+(h?'':'hidden')+'"><div class=date></div><div class=time></div></div><h2 id=name></h2><div id=find class="search glass '+(h?'hidden':'')+'">'+svg('search')+'<input id=q type=search placeholder="Buscar" autocomplete=off><button class=pill id=cancel>Fechar</button></div><div class="apps '+(store?'store':'')+'" id=grid></div><div class=tool id=tool></div><div class="glass dock" id=dock></div><div class=homebar></div>'
+ main.innerHTML='<header class=row><button id=back class="glass pill"></button><span class=badge>5.1 BETA</span><button id=right class="glass pill"></button></header><div id=clock class="'+(h?'':'hidden')+'"><div class=date></div><div class=time></div></div><h2 id=name></h2><div id=find class="search glass '+(h?'hidden':'')+'">'+svg('search')+'<input id=q type=search placeholder="Buscar" autocomplete=off><button class=pill id=cancel>Fechar</button></div><div class="apps '+(store?'store':'')+'" id=grid></div><div class=tool id=tool></div><div class="glass dock" id=dock></div><div class=homebar></div>'
  $('back').innerHTML=h?svg('lock',17)+' Bloquear':'‹ Voltar'
  $('back').onclick=()=>send(h?'lock':'back')
  $('right').textContent=h?'+ Pasta':store?'Bloquear':'Excluir pasta'
@@ -84,8 +94,18 @@ function home(s){
  }
  $('cancel').onclick=dismiss;$('q').oninput=render
  if(h){
- $('tool').innerHTML='<button class="pill glass">'+svg('search',17)+' Buscar</button>'
- $('tool').firstChild.onclick=showSearch
+ $('find').classList.remove('hidden')
+ $('q').placeholder='Buscar apps e jogos'
+ $('cancel').textContent='Limpar'
+ $('find').insertAdjacentHTML('afterend','<div id=tabs><button aria-selected=true>Início</button><button>Jogos</button><button>Apps</button></div>')
+ for(const tab of $('tabs').children)tab.onclick=()=>{
+ for(const t of $('tabs').children)t.setAttribute('aria-selected',String(t===tab))
+ $('grid').scrollTop=0
+ render()
+ }
+ $('tool').innerHTML='<button class="pill glass">＋ Loja</button><button class="pill glass">Android x86</button>' 
+ $('tool').firstChild.onclick=()=>send('shop')
+ $('tool').lastChild.onclick=()=>send('vm')
  for(const id of ['msgr','ask','shop','lock'])$('dock').append(tile(id,()=>send(id)))
  }else{$('dock').classList.add('hidden');$('tool').classList.add('hidden')}
  clock()
@@ -96,20 +116,25 @@ function render(){
  const q=$('q').value.trim().toLowerCase(),g=$('grid'),store=page==='store',h=page==='home'
  g.textContent=''
  const match=name=>name.toLowerCase().includes(q)
- if(h)for(const id of ['msgr','ask','vm','shop'])if(match(icons[id][0]))g.append(tile(id,()=>send(id)))
+ const tab=h?$('tabs').querySelector('[aria-selected=true]').textContent:''
+ if(h&&tab!=='Jogos')for(const id of ['shop','vm','msgr','ask'])if(match(icons[id][0]))g.append(tile(id,()=>send(id)))
  if(store){
  $('sync').disabled=!!state.refreshing
  $('status').textContent=state.failure||(state.refreshing?'Atualizando…':state.status||'Catálogo interno')
  $('play').textContent=q?'Buscar no Google Play':'Google Play · site'
  }
- if(h)for(const f of state.folders)if(match(f))g.append(tile('folder',()=>send('folder',f),f))
+ if(h&&tab==="Início")for(const f of state.folders)if(match(f))g.append(tile('folder',()=>send('folder',f),f))
  for(const item of store?[...state.apps].sort((a,b)=>!!b.title-!!a.title):state.apps){
  const id=item.id
+ if(h&&tab!=='Início'){
+ const game=item.group==='Jogos'||['pares','pulso','luz'].includes(id)
+ if(game!==(tab==='Jogos'))continue
+ }
  if(store){
  const c=$('category').value,group=item.group||(id==='notas'?'Utilidades':'Jogos')
  if(c!=='Todos'&&(c==='Instalados'?!item.installed:c!==group))continue
  }
- if(!match(icons[id][0]+(store?' '+(item.desc||''):''))||(!store&&(!item.installed||(!(h&&q)&&item.folder!==state.folder))))continue
+ if(!match(icons[id][0]+(store?' '+(item.desc||''):''))||(!store&&(!item.installed||(!(h&&(q||tab!=='Início'))&&item.folder!==state.folder))))continue
  let held=false,timer
  const btn=tile(id,()=>{if(!held&&!item.loading)send(store&&item.upgrade?'upgrade':'app',id);held=false},null,store?(item.loading?'Baixando…':item.upgrade?'Atualizar':item.installed?'Abrir':item.title?'Baixar':'Obter'):null)
  if(store)btn.querySelector('span').append(node('small','',item.title?item.desc+' · '+Math.ceil(item.size/1024)+' KB · v'+item.v:'Incluído no APK'))
@@ -120,6 +145,7 @@ function render(){
  }
  g.append(btn)
  }
+ if(!g.children.length&&h&&!q)g.append(tile('shop',()=>send('shop'),'Abrir loja'))
  if(!g.children.length)g.append(node('p','empty',q||store?'Nenhum resultado':'Pasta vazia'))
  if(page==='folder')g.append(tile('shop',()=>send('shop')))
 }

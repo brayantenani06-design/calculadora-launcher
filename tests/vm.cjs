@@ -30,6 +30,10 @@ const signatures=['br.lume.foco','br.lume.lista']
  await p.waitForFunction(()=>window.testImage)
  await p.waitForFunction(()=>vm && vm.get_instruction_counter()>0)
  await p.evaluate(()=>{window.initialVM=vm;window.changes=[];window.VmWindow={full:value=>changes.push(value)}})
+ await p.click('#pause')
+ await p.waitForFunction(()=>!vm.is_running()&&document.querySelector('#pause').textContent==='Retomar')
+ await p.click('#pause')
+ await p.waitForFunction(()=>vm.is_running())
  await p.click('#expand')
  for(const [width,height] of [[390,740],[800,360]]){
   await p.setViewportSize({width,height})

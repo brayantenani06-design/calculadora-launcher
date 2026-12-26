@@ -1,10 +1,11 @@
-# Calculadora 5 BETA para Android
+# Calculadora 5.1 BETA para Android
 
 [Baixar o APK de teste](https://github.com/brayantenani06-design/calculadora-launcher/raw/refs/heads/main/downloads/Calculadora.apk) · Android 9 ou superior e Android System WebView atualizado.
 
 Abra a calculadora, escolha um PIN de 4 a 8 dígitos e confirme com **=** duas vezes. Para entrar novamente, toque em **AC**, digite o PIN e toque em **=**. Os números ficam visíveis durante a digitação. A atualização mantém o PIN anterior. Toque em **Bloquear** para sair. Os conteúdos são locais e não têm recuperação por e-mail.
 
-## Interface 5 BETA
+## Interface 5.1 BETA
+Após o PIN, use Início, Jogos e Apps para filtrar a biblioteca. A barra lateral dá acesso aos atalhos. Em Android x86, use Pausar e Retomar durante a sessão. A emulação continua experimental com v86 e Android 4.4, sem Google Play instalado. A mudança visual não inclui o motor do BlueStacks.
 
 O nome no celular é **Calculadora**. O fundo é preto e o teclado segue a ordem 1 a 9 com zero embaixo. O ícone adaptativo usa os quatro símbolos em círculos azuis. A interface com efeito de vidro é inspirada no iPhone e roda dentro da Calculadora no Android. Deslize para baixo na área inicial para buscar, deslize sobre o visor para apagar o último dígito ou use a barra inferior dos aplicativos para voltar ao início.
 
