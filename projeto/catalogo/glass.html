@@ -20,6 +20,7 @@
 .glass:after,.icon:after{position:absolute;content:"";inset:0;background:radial-gradient(circle at var(--spotx,50%) var(--spoty,50%),#ffffff60,transparent 73%);opacity:0;pointer-events:none;border-radius:inherit;transition:opacity .35s}.glass:active:after,.icon:active:after{opacity:1;transition:none}
 @supports not (aspect-ratio:1){.key{height:10vh;width:10vh}.icon{height:16vw;width:16vw}}
 @media(max-height:420px){.hint{display:none}.pin .hint{display:block}.display{min-height:28px}.keys{max-width:310px}.pin .keys{max-width:250px}.pin .key{width:min(22vw,12vh)}.key small{font-size:7px;min-height:8px}}
+.store .tile span{white-space:normal;text-align:left;min-width:0}.store small{display:block;color:#bdc9dc;font-size:12px;line-height:16px;margin-top:4px}.store .icon{flex:none}.icon{font-size:27px}.store .action{flex:none}.apps.store{grid-template-columns:minmax(0,1fr)}#channels{display:flex;gap:8px;margin-top:10px}#channels select{background:#212834;color:white;min-width:0;border-radius:20px;padding:6px}#play{flex:1;color:#99e7ff}#sync{font-size:21px}
 </style>
 <main></main><script>
 const main=document.querySelector('main'),$=s=>document.getElementById(s)
@@ -44,7 +45,7 @@ const node=(tag,cls,txt='')=>{const n=document.createElement(tag);n.className=cl
 function send(cmd,val=''){if(window.Glass)Glass.act(cmd,val)}
 function keyboard(s){
  const pin=s.mode==='pin'
- main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">4 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section>'+(pin?'<button class="bottom glass pill"></button>':'')+'<div class=homebar></div>'
+ main.innerHTML='<div class=row><b style="font-size:17px">Calculadora</b><span class="badge glass pill">5 BETA</span></div><section class=display>'+(pin?'<h1 id=title></h1><div class=dots id=dots></div><div class=hint id=hint></div>':'<div class=hint id=hint></div><div class=result id=result></div>')+'</section><section class=keys></section>'+(pin?'<button class="bottom glass pill"></button>':'')+'<div class=homebar></div>'
  const letters=['','','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ']
  for(const k of (pin?'1 2 3 4 5 6 7 8 9 ⌫ 0 =':'AC ± % ÷ 1 2 3 × 4 5 6 − 7 8 9 + , 0 ⌫ =').split(' ')){
  const btn=node('button','key glass '+(k==='='?'eq':'÷×−+'.includes(k)?'op':'AC ± % ⌫'.includes(k)?'fun':''),k)
@@ -60,7 +61,7 @@ function keyboard(s){
 }
 function tile(id,fn,name,action){
  const [label,a,b]=icons[id],btn=node('button','tile'+(action?' glass':'')),icon=node('div','icon')
- icon.style.setProperty('--a',a);icon.style.setProperty('--b',b);icon.innerHTML=svg(id)
+ icon.style.setProperty('--a',a);icon.style.setProperty('--b',b);if(typeof path[id]==='string')icon.innerHTML=svg(id);else icon.textContent=state.apps.find(a=>a.id===id).icon
  btn.append(icon,node('span','',name||label));btn.setAttribute('aria-label',name||label);btn.onclick=fn
  if(action)btn.append(node('div','action',action))
  return btn
@@ -69,12 +70,18 @@ function showSearch(){finder=true;$('find').classList.remove('hidden');$('clock'
 function dismiss(){finder=false;$('find').classList.toggle('hidden',page==='home');$('clock').classList.toggle('hidden',page!=='home');$('q').value='';$('q').blur();render()}
 function home(s){
  const h=page==='home',store=page==='store'
- main.innerHTML='<header class=row><button id=back class="glass pill"></button><span class=badge>4 BETA</span><button id=right class="glass pill"></button></header><div id=clock class="'+(h?'':'hidden')+'"><div class=date></div><div class=time></div></div><h2 id=name></h2><div id=find class="search glass '+(h?'hidden':'')+'">'+svg('search')+'<input id=q type=search placeholder="Buscar" autocomplete=off><button class=pill id=cancel>Fechar</button></div><div class="apps '+(store?'store':'')+'" id=grid></div><div class=tool id=tool></div><div class="glass dock" id=dock></div><div class=homebar></div>'
+ main.innerHTML='<header class=row><button id=back class="glass pill"></button><span class=badge>5 BETA</span><button id=right class="glass pill"></button></header><div id=clock class="'+(h?'':'hidden')+'"><div class=date></div><div class=time></div></div><h2 id=name></h2><div id=find class="search glass '+(h?'hidden':'')+'">'+svg('search')+'<input id=q type=search placeholder="Buscar" autocomplete=off><button class=pill id=cancel>Fechar</button></div><div class="apps '+(store?'store':'')+'" id=grid></div><div class=tool id=tool></div><div class="glass dock" id=dock></div><div class=homebar></div>'
  $('back').innerHTML=h?svg('lock',17)+' Bloquear':'‹ Voltar'
  $('back').onclick=()=>send(h?'lock':'back')
  $('right').textContent=h?'+ Pasta':store?'Bloquear':'Excluir pasta'
  $('right').onclick=()=>send(h?'new':store?'lock':'delete')
  if(h)$('name').classList.add('hidden');else $('name').textContent=store?'Loja':s.folder
+ if(store){
+ $('find').insertAdjacentHTML('afterend','<div id=channels><select aria-label="Categoria" id=category><option>Todos</option><option>Jogos</option><option>Utilidades</option><option>Criatividade</option><option>Instalados</option></select><button class="pill glass" id=play>Google Play</button><button class="pill glass" id=sync aria-label="Atualizar catálogo">↻</button></div><small id=status></small>')
+ $('category').onchange=render
+ $('play').onclick=()=>send('play',$('q').value.trim())
+ $('sync').onclick=()=>send('sync')
+ }
  $('cancel').onclick=dismiss;$('q').oninput=render
  if(h){
  $('tool').innerHTML='<button class="pill glass">'+svg('search',17)+' Buscar</button>'
@@ -90,13 +97,22 @@ function render(){
  g.textContent=''
  const match=name=>name.toLowerCase().includes(q)
  if(h)for(const id of ['msgr','ask','vm','shop'])if(match(icons[id][0]))g.append(tile(id,()=>send(id)))
- if(store&&match('Android x86 Foco Lista'))g.append(tile('vm',()=>send('vm'),'Kit Android','Ver kit'))
+ if(store){
+ $('sync').disabled=!!state.refreshing
+ $('status').textContent=state.failure||(state.refreshing?'Atualizando…':state.status||'Catálogo interno')
+ $('play').textContent=q?'Buscar no Google Play':'Google Play · site'
+ }
  if(h)for(const f of state.folders)if(match(f))g.append(tile('folder',()=>send('folder',f),f))
- for(const item of state.apps){
+ for(const item of store?[...state.apps].sort((a,b)=>!!b.title-!!a.title):state.apps){
  const id=item.id
- if(!match(icons[id][0])||(!store&&(!item.installed||(!(h&&q)&&item.folder!==state.folder))))continue
+ if(store){
+ const c=$('category').value,group=item.group||(id==='notas'?'Utilidades':'Jogos')
+ if(c!=='Todos'&&(c==='Instalados'?!item.installed:c!==group))continue
+ }
+ if(!match(icons[id][0]+(store?' '+(item.desc||''):''))||(!store&&(!item.installed||(!(h&&q)&&item.folder!==state.folder))))continue
  let held=false,timer
- const btn=tile(id,()=>{if(!held)send('app',id);held=false},null,store?(item.loading?'Baixando…':item.installed?'Abrir':'Obter'):null)
+ const btn=tile(id,()=>{if(!held&&!item.loading)send(store&&item.upgrade?'upgrade':'app',id);held=false},null,store?(item.loading?'Baixando…':item.upgrade?'Atualizar':item.installed?'Abrir':item.title?'Baixar':'Obter'):null)
+ if(store)btn.querySelector('span').append(node('small','',item.title?item.desc+' · '+Math.ceil(item.size/1024)+' KB · v'+item.v:'Incluído no APK'))
  if(item.installed){
  btn.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;send('manage',id)},550)}
  btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>clearTimeout(timer)
@@ -104,11 +120,12 @@ function render(){
  }
  g.append(btn)
  }
- if(!g.children.length)g.append(node('p','empty',q?'Nenhum resultado':'Pasta vazia'))
+ if(!g.children.length)g.append(node('p','empty',q||store?'Nenhum resultado':'Pasta vazia'))
  if(page==='folder')g.append(tile('shop',()=>send('shop')))
 }
 function update(s){
  state=s
+ for(const a of s.apps||[])if(a.title)icons[a.id]=[a.title,'#498de9','#302477']
  if(page!==s.mode||main.dataset.folder!==s.folder){
   page=s.mode;finder=false;main.dataset.folder=s.folder;document.body.className=page
   if(page==='pin'||page==='calc')keyboard(s);else home(s)

@@ -1,0 +1,13 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box;touch-action:manipulation}body{margin:auto;padding:18px;max-width:520px;min-height:100vh;color:#f6f8ff;font:16px system-ui;background:radial-gradient(ellipse at 10% 0,#233b62,transparent 60%),#080e19}h1{font-size:30px;margin:8px 0;letter-spacing:-1px}p,small{color:#b2c9e5}button,input,select{color:white;background:#ffffff13;border:1px solid #ffffff29;font:inherit;border-radius:16px;padding:12px;min-width:0}option{background:#16223a}button:active{transform:scale(.95)}button.on,.go{background:#a9f1e7;color:#082039;font-weight:600}.row{display:flex;gap:7px;margin:14px 0;align-items:center}input,select{flex:1;width:100%}section{padding:17px;border-radius:22px;background:#ffffff0c;border:1px solid #ffffff20;margin:14px 0}strong{color:#abf9df;font-size:24px;overflow-wrap:anywhere}#grid{display:grid;gap:5px;margin:18px auto}#grid button{aspect-ratio:1;padding:0;border-radius:9px}label{display:block;margin:10px 0}span{overflow-wrap:anywhere;flex:1}</style><h1>Campo minado</h1><p>Abra as 54 casas seguras. Há 10 minas.</p><div class=row><button id=flag>⚑ Marcar</button><button id=restart>Novo jogo</button></div><strong id=score></strong><div id=grid style="grid-template-columns:repeat(8,1fr)"></div><script>
+let mines,opened,marked,end,placing
+function start(){grid.textContent='';mines=new Set;opened=new Set;marked=new Set;end=placing=false;flag.className='';score.textContent='0 / 54';for(let i=0;i<64;i++){let b=document.createElement('button');b.onclick=()=>tap(i);grid.append(b)}}
+function near(i){return Array.from({length:64},(_,j)=>j).filter(j=>j!==i&&Math.abs(i%8-j%8)<=1&&Math.abs((i>>3)-(j>>3))<=1)}
+function tap(i){if(end||opened.has(i))return;let b=grid.children[i]
+if(placing){if(marked.has(i))marked.delete(i);else if(marked.size<10)marked.add(i);b.textContent=marked.has(i)?'⚑':'';return}
+if(marked.has(i))return
+if(!mines.size)while(mines.size<10){let j=Math.floor(Math.random()*64);if(i!==j&&!near(i).includes(j))mines.add(j)}
+if(mines.has(i)){end=true;score.textContent='Você encontrou uma mina';mines.forEach(j=>grid.children[j].textContent='💥');return}
+opened.add(i);b.className='on';let count=near(i).filter(j=>mines.has(j)).length;b.textContent=count||'';if(!count)near(i).forEach(tap)
+end=opened.size===54;score.textContent=end?'Campo limpo!':opened.size+' / 54'}
+flag.onclick=()=>{placing=!placing;flag.classList.toggle('on',placing)};restart.onclick=start;start()</script></html>

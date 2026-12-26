@@ -1,10 +1,10 @@
-# Calculadora 4 BETA 4 para Android
+# Calculadora 5 BETA para Android
 
 [Baixar o APK de teste](https://github.com/brayantenani06-design/calculadora-launcher/raw/refs/heads/main/downloads/Calculadora.apk) · Android 9 ou superior e Android System WebView atualizado.
 
 Abra a calculadora, escolha um PIN de 4 a 8 dígitos e confirme com **=** duas vezes. Para entrar novamente, toque em **AC**, digite o PIN e toque em **=**. Os números ficam visíveis durante a digitação. A atualização mantém o PIN anterior. Toque em **Bloquear** para sair. Os conteúdos são locais e não têm recuperação por e-mail.
 
-## Interface 4 BETA
+## Interface 5 BETA
 
 O nome no celular é **Calculadora**. O fundo é preto e o teclado segue a ordem 1 a 9 com zero embaixo. O ícone adaptativo usa os quatro símbolos em círculos azuis. A interface com efeito de vidro é inspirada no iPhone e roda dentro da Calculadora no Android. Deslize para baixo na área inicial para buscar, deslize sobre o visor para apagar o último dígito ou use a barra inferior dos aplicativos para voltar ao início.
 
@@ -31,7 +31,15 @@ Digite um tema para ver resumos da Wikipédia em português e toque em **Ler mai
 
 Para respostas em conversa, abra **Configurar IA**, informe uma chave pessoal da API Gemini do Google e toque em **Aplicar e limpar conversa**. A chave fica em memória na sessão. A pergunta e até quatro pares recentes de perguntas e respostas são enviados ao Google. Pode haver custos e limites. Não divulgue a chave nem use dados sensíveis. Confira informações importantes nas fontes originais.
 
-## Loja e Android x86 experimental
+## Loja interna
+
+Entre com o PIN, abra **Loja**, escolha **Baixar** e depois **Abrir**. Campo minado, Ateliê, Meu dia, Sequência, Intervalo e Conversor são miniapps web baixados do GitHub. Funcionam offline depois da instalação, sem iniciar o Android x86. A sincronização e os downloads enviam requisições ao GitHub. O app verifica a assinatura do catálogo e o SHA-256 de cada arquivo.
+
+**Google Play · site** abre o catálogo oficial dentro da Calculadora. Digite um termo antes de tocar para pesquisar. O Google recebe a consulta. A janela restringe a navegação a play.google.com e não oferece login ou instalação de APKs dentro da Calculadora.
+
+Para publicar novas versões dos miniapps, atualize loja/apps.json, crie arquivos ID-VERSÃO.html e execute `python3 loja/publish.py REVISAO CAMINHO_DA_CHAVE` na raiz com a chave privada original fora do Git. Aumente a revisão a cada publicação. Teste com `node tests/store.cjs`.
+
+## Conteúdo incluído e Android x86 experimental
 
 - A loja instala os miniapps locais Pares, Constelação, Pulso e Notas. Segure um miniapp para movê-lo ou removê-lo. Eles funcionam offline.
 - Em **Android x86**, selecione **Foco** (temporizador), **Lista** (tarefas) ou ambos. Toque em **Instalar e iniciar**. O kit de APKs é baixado do GitHub, comparado com os dados incluídos e montado no disco virtual. Se o download do kit falhar, há cópia local.

@@ -92,6 +92,7 @@ public class Main extends Activity {
     getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     p = getSharedPreferences("local", 0);
 
+    initCatalog();
     root = box(true);
     getWindow().setStatusBarColor(Color.BLACK);
     getWindow().setNavigationBarColor(Color.BLACK);
@@ -124,6 +125,10 @@ public class Main extends Activity {
   }
 
   public void onBackPressed() {
+    if (playOpen && web != null && web.canGoBack()) {
+      web.goBack();
+      return;
+    }
     if (immersive && web != null) {
       setVmFullscreen(false);
       web.evaluateJavascript("displayMode(false)", null);
@@ -175,6 +180,7 @@ public class Main extends Activity {
   }
 
   void closeWeb() {
+    playOpen = false;
     setVmFullscreen(false);
     if (web != null) {
       root.removeView(web);
@@ -454,8 +460,30 @@ public class Main extends Activity {
                                 ? "Android x86"
                                 : action.equals("ask") ? "Ask Me" : "Msgr");
                         break;
+                      case "sync":
+                        if (picking) refreshCatalog();
+                        break;
+                      case "play":
+                        if (picking) playPage(value);
+                        break;
+                      case "upgrade":
                       case "manage":
                       case "app":
+                        if (loading.contains(value)) break;
+                        Store.App item = store == null ? null : store.items.get(value);
+                        if (item != null) {
+                          boolean installed = getFileStreamPath(value).isFile();
+                          if (picking
+                              && (!installed
+                                  || action.equals("upgrade")
+                                      && p.getInt("release." + value, 0) < item.v)) download(item);
+                          else if (installed && action.equals("manage")) manage(value, item.title);
+                          else if (installed) {
+                            removeGlass();
+                            launch(value, item.title);
+                          }
+                          break;
+                        }
                         int i = Arrays.asList(ids).indexOf(value);
                         if (i < 0 || loading.contains(value)) break;
                         if (getFileStreamPath(value).isFile()) {
@@ -510,6 +538,145 @@ public class Main extends Activity {
     prev.destroy();
   }
 
+  Store store;
+  boolean refreshing, playOpen;
+  String storeStatus = "Catálogo local", lastError = "";
+  byte[] storeKey;
+
+  void initCatalog() {
+    try {
+      storeKey = read(getAssets().open("loja.der"));
+      store = new Store(read(getAssets().open("loja.txt")), storeKey);
+      File cache = getFileStreamPath("catalog.bin");
+      if (cache.exists()) {
+        Store saved = new Store(read(new FileInputStream(cache)), storeKey);
+        if (saved.successor(store)) store = saved;
+      }
+    } catch (Exception ignored) {
+      storeStatus = "Usando catálogo de reserva";
+    }
+  }
+
+  void refreshCatalog() {
+    if (store == null || refreshing) return;
+    refreshing = true;
+    storeStatus = "Buscando novidades…";
+    render();
+    Store prev = store;
+    new Thread(
+            () -> {
+              try {
+                byte[] bytes = Store.fetch("catalog.txt");
+                Store next = new Store(bytes, storeKey);
+                boolean update = next.successor(prev);
+                if (update) Store.replace(getFileStreamPath("catalog.bin"), bytes);
+                runOnUiThread(
+                    () -> {
+                      if (update) store = next;
+                      storeStatus = update ? "Novidades disponíveis" : "Catálogo sincronizado";
+                      refreshing = false;
+                      render();
+                    });
+              } catch (Exception e) {
+                runOnUiThread(
+                    () -> {
+                      refreshing = false;
+                      storeStatus = "Sem sincronização • catálogo salvo";
+                      render();
+                    });
+              }
+            })
+        .start();
+  }
+
+  void download(Store.App app) {
+    String id = app.id, dest = folder;
+    loading.add(id);
+    lastError = "";
+    render();
+    boolean update = getFileStreamPath(id).isFile();
+    new Thread(
+            () -> {
+              try {
+                byte[] data = Store.fetch(id + "-" + app.v + ".html");
+                app.check(data);
+                Store.replace(getFileStreamPath(id), data);
+                runOnUiThread(
+                    () -> {
+                      loading.remove(id);
+                      p.edit()
+                          .putString("verified." + id, app.sha)
+                          .putInt("release." + id, app.v)
+                          .apply();
+                      if (!update)
+                        move(
+                            "mini/" + id,
+                            p.getStringSet("folders", Collections.emptySet()).contains(dest)
+                                ? dest
+                                : "");
+                      if (unlocked && web == null) {
+                        render();
+                        toast(app.title + (update ? " atualizado" : " instalado"));
+                      }
+                    });
+              } catch (Exception e) {
+                runOnUiThread(
+                    () -> {
+                      loading.remove(id);
+                      lastError =
+                          "Não foi possível baixar "
+                              + app.title
+                              + ". Verifique a conexão e tente novamente.";
+                      render();
+                    });
+              }
+            })
+        .start();
+  }
+
+  void playPage(String term) {
+    removeGlass();
+    WebView w = new WebView(this);
+    web = w;
+    playOpen = true;
+    root.removeAllViews();
+    LinearLayout bar = box(false);
+    cell(bar, button("‹ Loja", 14, panel, mint, () -> screen(folder, true)), 44);
+    cell(bar, label("Google Play", 14, white), 44);
+    cell(bar, button("Bloquear", 14, panel, mint, this::calc), 44);
+    root.addView(bar, -1, dp(56));
+    root.addView(
+        label("play.google.com  •  Instala no dispositivo vinculado", 12, dim), -1, dp(34));
+    root.addView(w, new LinearLayout.LayoutParams(-1, 0, 1));
+    navigationHandle();
+    WebSettings cfg = w.getSettings();
+    cfg.setAllowFileAccess(false);
+    cfg.setAllowContentAccess(false);
+    cfg.setJavaScriptEnabled(true);
+    cfg.setDomStorageEnabled(true);
+    cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    w.setWebViewClient(
+        new WebViewClient() {
+          public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
+            android.net.Uri u = r.getUrl();
+            boolean allowed =
+                "https".equals(u.getScheme()) && "play.google.com".equals(u.getHost());
+            if (!allowed && r.isForMainFrame())
+              toast("Somente páginas da loja. O login do Google não é compatível nesta janela.");
+            return !allowed;
+          }
+
+          public void onReceivedError(WebView view, WebResourceRequest r, WebResourceError error) {
+            if (r.isForMainFrame()) toast("Não foi possível carregar o Google Play.");
+          }
+        });
+    w.loadUrl(
+        "https://play.google.com/store/"
+            + (term.trim().isEmpty()
+                ? "apps?hl=pt_BR"
+                : "search?c=apps&hl=pt_BR&q=" + android.net.Uri.encode(term.trim())));
+  }
+
   void render() {
     if (!ready || shell == null) return;
     try {
@@ -526,7 +693,27 @@ public class Main extends Activity {
                   .put("installed", getFileStreamPath(id).isFile())
                   .put("folder", p.getString("mini/" + id, ""))
                   .put("loading", loading.contains(id)));
-        o.put("apps", list);
+        if (store != null)
+          for (Store.App a : store.items.values()) {
+            boolean installed = getFileStreamPath(a.id).isFile();
+            list.put(
+                new org.json.JSONObject()
+                    .put("id", a.id)
+                    .put("title", a.title)
+                    .put("group", a.group)
+                    .put("icon", a.icon)
+                    .put("desc", a.desc)
+                    .put("size", a.size)
+                    .put("v", a.v)
+                    .put("upgrade", installed && p.getInt("release." + a.id, 0) < a.v)
+                    .put("folder", p.getString("mini/" + a.id, ""))
+                    .put("installed", installed)
+                    .put("loading", loading.contains(a.id)));
+          }
+        o.put("apps", list)
+            .put("status", storeStatus)
+            .put("refreshing", refreshing)
+            .put("failure", lastError);
       } else {
         o.put("mode", pinMode ? "pin" : "calc")
             .put("title", title.getText().toString())
@@ -548,6 +735,7 @@ public class Main extends Activity {
     query = "";
     folders = new TreeSet<>(p.getStringSet("folders", Collections.emptySet()));
     showGlass();
+    if (pick) refreshCatalog();
   }
 
   void navigationHandle() {
@@ -762,6 +950,10 @@ public class Main extends Activity {
                                 "Desinstalar",
                                 (z, k) -> {
                                   if (deleteFile(id)) {
+                                    p.edit()
+                                        .remove("release." + id)
+                                        .remove("verified." + id)
+                                        .apply();
                                     WebStorage.getInstance().deleteOrigin(origin(id));
                                     p.edit()
                                         .putString("instance_" + id, UUID.randomUUID().toString())
@@ -860,7 +1052,12 @@ public class Main extends Activity {
   void launch(String id, String name) {
     try {
       byte[] data = read(openFileInput(id));
-      if (!Arrays.equals(data, bundled(id))) throw new IOException();
+      Store.App current = store == null ? null : store.items.get(id);
+      if (current != null) {
+        String digest = Store.hash(data);
+        if (!digest.equals(current.sha) && !digest.equals(p.getString("verified." + id, "")))
+          throw new IOException();
+      } else if (!Arrays.equals(data, bundled(id))) throw new IOException();
       WebView w = new WebView(this);
       web = w;
       root.removeAllViews();
@@ -885,7 +1082,13 @@ public class Main extends Activity {
             }
           });
       w.loadDataWithBaseURL(
-          origin(id) + "/", new String(data, "UTF-8"), "text/html", "UTF-8", null);
+          origin(id) + "/",
+          "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';script-src"
+              + " 'unsafe-inline';style-src 'unsafe-inline';img-src data:\">"
+              + new String(data, "UTF-8"),
+          "text/html",
+          "UTF-8",
+          null);
     } catch (Exception ex) {
       home("");
       toast("Verifique o Android System WebView ou reinstale o miniapp");
